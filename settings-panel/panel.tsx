@@ -254,6 +254,11 @@ export default function Panel() {
               <Select label="画面适配" options={fit} value={s.fit} onChange={(value) => edit('fit', value)} />
               <Select label="画面位置" options={position} value={s.position} onChange={(value) => edit('position', value)} />
             </Section>
+            <Section title="文件与图片预览">
+              <Slider label="预览背景透明度（%）" value={100 - s.filePreviewAlpha} min={0} max={100} showValue onChange={(value) => edit('filePreviewAlpha', 100 - value)} />
+              <SliderField state={s} field="filePreviewBlur" label="预览背景模糊（像素）" max={60} />
+              <Text muted size="sm">透明度 100% 且模糊为 0 时直接显示壁纸。点击应用设置后生效，不改变图片本身。</Text>
+            </Section>
             <Section title="界面分区玻璃">
               <SliderField state={s} field="sidebarAlpha" label="左侧栏透明度（%）" />
               <SliderField state={s} field="sidebarPanelAlpha" label="左侧栏内层面板透明度（%）" />
@@ -264,8 +269,6 @@ export default function Panel() {
               <SliderField state={s} field="settingsBlur" label="设置页面模糊（像素）" min={0} max={60} />
               <SliderField state={s} field="titlebarAlpha" label="标签栏透明度（%）" />
               <SliderField state={s} field="titlebarBlur" label="标签栏模糊（像素）" min={0} max={60} />
-              <SliderField state={s} field="filePreviewAlpha" label="文件预览透明度（%）" />
-              <SliderField state={s} field="filePreviewBlur" label="文件预览模糊（像素）" min={0} max={60} />
               <SliderField state={s} field="hoverCardAlpha" label="悬浮卡片透明度（%）" />
               <SliderField state={s} field="hoverCardBlur" label="悬浮卡片模糊（像素）" min={0} max={60} />
               <Toggle state={s} field="glassSettingsCardsClear" label="设置卡片完全透明" />

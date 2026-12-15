@@ -43,8 +43,8 @@
   --orca-wallpaper-settings-blur: 60px;
   --orca-wallpaper-titlebar-alpha: 0%;
   --orca-wallpaper-titlebar-blur: 0px;
-  --orca-wallpaper-preview-alpha: 90%;
-  --orca-wallpaper-preview-blur: 24px;
+  --orca-wallpaper-preview-alpha: 0%;
+  --orca-wallpaper-preview-blur: 0px;
   --orca-wallpaper-hover-alpha: 61%;
   --orca-wallpaper-hover-blur: 16px;
   --wallpaper-surface: calc(var(--orca-wallpaper-surface-alpha) * 100%);
@@ -183,9 +183,18 @@
 
 
 :root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
-  :is([data-file-preview], [data-file-preview] [data-background="card"]) {
-  background-color: color-mix(in srgb, var(--orca-wallpaper-glass-tint) var(--orca-wallpaper-preview-alpha), transparent) !important;
-  backdrop-filter: blur(var(--orca-wallpaper-preview-blur));
+  [data-tab-group-body-id]:has(.bg-editor-surface, [data-editor-actions-trigger]) {
+  --editor-surface: transparent;
+  background: color-mix(in srgb, var(--background) var(--orca-wallpaper-preview-alpha), transparent) !important;
+  backdrop-filter: blur(var(--orca-wallpaper-preview-blur)) !important;
+  & :is(.bg-editor-surface, .code-editor-colors, .cm-editor, .cm-scroller, .cm-gutters,
+        .monaco-editor, .monaco-editor-background, .monaco-editor .margin,
+        .bg-editor-surface [class~="bg-muted/20"], .bg-editor-surface .bg-background,
+        .bg-editor-surface .bg-card, .bg-editor-surface .prose) {
+    --editor-surface: transparent !important;
+    --code-editor-background: transparent !important;
+    background-color: transparent !important;
+  }
 }
 
 :root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]

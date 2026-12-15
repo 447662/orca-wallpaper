@@ -7,10 +7,10 @@ import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-test('first run, portable paths, patch, integrity, restore', async t => {
+for(const variant of ['original','renamed','unsupported']) test('patch, integrity, restore: '+variant, async t => {
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'orca-wallpaper-test-'));
   t.after(()=>fs.rmSync(temp,{recursive:true,force:true}));
-  const app=path.join(temp,'Orca 程序'), dir=path.join(temp,'plugin');
+  const app=path.join(temp,'Orca 绋嬪簭'), dir=path.join(temp,'plugin');
   const assets=path.join(app,'resources/app.asar.unpacked/out/renderer/assets');
   fs.mkdirSync(assets,{recursive:true});
   fs.mkdirSync(path.join(dir,'theme'),{recursive:true});
@@ -23,6 +23,15 @@ test('first run, portable paths, patch, integrity, restore', async t => {
     assert.equal(theme.background.size,'cover');
     assert.equal(theme.background.path,'wallpaper-0.jpg');
   }
+  const original=path.join(dir,'theme','wallpaper-0.jpg');
+  fs.writeFileSync(original,'test image');
+  const alias='preview-0-pa37-pb9.jpg';
+  settings.updateTheme({slot:0,live:true},{...settings.readSettings(),filePreviewAlpha:37,filePreviewBlur:9});
+  for(const mode of ['light','dark'])
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir,'theme',mode+'.json'))).background.path,alias);
+  assert.equal(fs.readFileSync(path.join(dir,'theme',alias),'utf8'),'test image');
+  settings.updateTheme({slot:0,live:true});
+  assert.ok(!fs.existsSync(path.join(dir,'theme',alias)) && fs.existsSync(original));
   fs.writeFileSync(path.join(dir,'machine.json'),JSON.stringify({orcaDir:app}));
   fs.writeFileSync(path.join(app,'Orca.exe'),'');
   const route=randomBytes(24).toString('hex');
@@ -30,8 +39,10 @@ test('first run, portable paths, patch, integrity, restore', async t => {
   const name='client-fixture.css', js='use-reduce-visual-effects-test.js';
   const contents={
     [name]:'[data-theme-background]{--orca-theme-background-opacity:1;}'+ ' '.repeat(19000),
-    [js]:' '.repeat(1000)+'let i={},a=`\${i.color??``}|${i.symbolColor??``}`;a!==ji&&(window.api.ui.syncWindowChrome(ri(),i))'
+    [js]:' '.repeat(1000)+'let i={},a=`\${i.color??``}|${i.symbolColor??``}`;a!==ji&&(ji=a,window.api.ui.syncWindowChrome(ri(),i))'
   };
+  if(variant==='renamed') contents[js]=contents[js].replaceAll(/\bi\b/g,'z').replaceAll(/\ba\b/g,'q').replaceAll('ji','Zx').replace('ri()','Rx()');
+  if(variant==='unsupported') contents[js]=contents[js].replace('syncWindowChrome','differentChrome');
   const files={};
   for(const [file,text] of Object.entries(contents)){
     fs.writeFileSync(path.join(assets,file),text);
@@ -50,8 +61,22 @@ test('first run, portable paths, patch, integrity, restore', async t => {
   run();
   const css=fs.readFileSync(path.join(assets,name),'utf8');
   assert.ok(css.includes(route) && !css.includes('__STREAM_ID__'));
+  assert.ok(css.includes('"-pa37-"]{--orca-wallpaper-preview-alpha:37%}'));
+  assert.ok(css.includes('"-pb9.jpg"]{--orca-wallpaper-preview-blur:9px}'));
   assert.match(css,/box-shadow: none !important/);
-  assert.match(fs.readFileSync(path.join(assets,js),'utf8'),/--orca-clear-caption/);
+  const result=run('--check');
+  const module=fs.readFileSync(path.join(assets,js),'utf8');
+  if(variant==='unsupported'){
+    assert.match(result,/captionStatus: 'unsupported'/);
+    assert.match(result,/match: false/);
+    assert.equal(module,contents[js]);
+  }else{
+    assert.match(result,/captionStatus: 'installed'/);
+    assert.match(result,/match: true/);
+    assert.match(module,/--orca-clear-caption/);
+    assert.ok(module.includes((variant==='renamed'?'z':'i')+'.color="#00000000"'));
+    new Function(module);
+  }
   run();
   assert.match(run('--check'),/archiveNeedsWrite: false/);
   run('--restore');

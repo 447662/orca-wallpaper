@@ -36,7 +36,6 @@ const glass={
   'glass-tint':settings.glassTint,'glass-border':settings.glassBorder*100+'%',
   'glass-blur':settings.glassBlur+'px',scrim:settings.scrim,
   'settings-alpha':settings.settingsAlpha+'%','settings-blur':settings.settingsBlur+'px',
-  'preview-alpha':settings.filePreviewAlpha+'%','preview-blur':settings.filePreviewBlur+'px',
   'hover-alpha':settings.hoverCardAlpha+'%','hover-blur':settings.hoverCardBlur+'px',
 };
 for(const [key,value] of Object.entries(glass)){
@@ -47,6 +46,10 @@ if(settings.followTextTheme) overlayText=overlayText.replace(/\/\* Wallpaper tex
 const shadow=settings.textShadow ? `0 1px ${settings.shadowBlur}px color-mix(in srgb, ${settings.shadowColor} ${settings.shadowStrength}%, transparent)` : 'none';
 overlayText=overlayText.replaceAll('__SHADOW_RULE__',shadow).replaceAll('__ICON__',settings.iconFollowPrimary?'var(--wp-main)':settings.iconColor);
 if (/__[A-Z0-9_]+__/.test(overlayText)) throw new Error('Unresolved wallpaper text style setting');
+// Match only the generated local image aliases. A normal URL resets both values.
+for (const [key,prop,max,unit,end] of [['pa','alpha',100,'%','-'],['pb','blur',60,'px','.jpg']]) {
+  for(let n=0;n<=max;n++) overlayText+=`\n:root[data-theme-background][style*="local.wallpaper-engine-sync/preview-"][style*="-${key}${n}${end}"]{--orca-wallpaper-preview-${prop}:${n}${unit}}`;
+}
 const overlay = Buffer.from(overlayText);
 const current = fs.readFileSync(css);
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -73,6 +76,7 @@ const desired = process.argv.includes('--restore') ? original : modified;
 
 // Orca composites caption colors to opaque RGB before notifying Electron.
 // Keep native controls and change only the fill for this wallpaper theme.
+let captionStatus='unsupported';
 function captionPatch() {
   const files=header.files.out.files.renderer.files.assets.files;
   const names=Object.keys(files).filter(k=>/^use-reduce-visual-effects-[\w-]+\.js$/.test(k));
@@ -84,18 +88,27 @@ function captionPatch() {
   const originalPath=path.join(store,name+'.original');
   const source=fs.existsSync(originalPath)?fs.readFileSync(originalPath):before;
   const text=source.toString('utf8');
-  const needle=',a=`\${i.color??``}|\${i.symbolColor??``}`;a!==ji&&';
-  if(text.split(needle).length!==2 || !text.includes('window.api.ui.syncWindowChrome(ri(),i)'))return null;
-  const patched=Buffer.from(text.replace(needle,',_clearCaption=getComputedStyle(t).getPropertyValue("--orca-clear-caption").trim()==="1"&&(i.color="#00000000")'+needle));
+  // Accept renamed minifier locals but only a unique color cache immediately
+  // guarding a native sync with that same object. Leave other builds alone.
+  const pattern=/,([$\w]+)=`\$\{([$\w]+)\.color\?\?``\}\|\$\{\2\.symbolColor\?\?``\}`;\1!==([$\w]+)&&\(\3=\1,window\.api\.ui\.syncWindowChrome\([$\w]+\(\),\2\)\)/g;
+  const hits=[...text.matchAll(pattern)];
+  if(hits.length!==1 || text.includes('_clearCaption='))return null;
+  const [needle,,color]=hits[0];
+  const prefix=text.slice(0,hits[0].index);
+  const root=prefix.slice(-600).match(/(?:let |var |const )([$\w]+)=document\.documentElement,/);
+  const target=root?.[1]==='t'?'t':'document.documentElement';
+  const patched=Buffer.from(text.replace(needle,()=>',_clearCaption=getComputedStyle('+target+').getPropertyValue("--orca-clear-caption").trim()==="1"&&('+color+'.color="#00000000")'+needle));
   if(!before.equals(source)&&!before.equals(patched))throw Error('Caption module changed outside this integration');
   if(!fs.existsSync(originalPath))fs.copyFileSync(file,originalPath,fs.constants.COPYFILE_EXCL);
   const after=process.argv.includes('--restore')?source:patched;
+  captionStatus=before.equals(patched)?'installed':'original';
   if(after.equals(before))return null;
   meta.size=after.length;
   meta.integrity.hash=meta.integrity.blocks[0]=sha(after);
   return {file,before,after};
 }
 const caption=captionPatch();
+if(captionStatus==='unsupported') console.warn('Native caption unsupported: window buttons may retain a gray background.');
 const archiveNeedsWrite = !!caption || entry.size !== desired.length || entry.integrity.hash !== sha(desired);
 if (archiveNeedsWrite) {
   const archiveBackup = path.join(store,'original.asar');
@@ -120,7 +133,7 @@ function replace(target, contents) {
     fs.rmSync(staging, { force: true });
   }
 }
-if (process.argv.includes('--check')) { console.log({cssName,archiveNeedsWrite,captionChange:!!caption,match:current.equals(desired)});process.exit(0); }
+if (process.argv.includes('--check')) { console.log({version,cssName,archiveNeedsWrite,captionStatus,captionChange:!!caption,match:current.equals(desired) && !caption && captionStatus!=='unsupported'});process.exit(0); }
 if (!current.equals(desired)) replace(css, desired);
 try {
   if(caption)replace(caption.file,caption.after);
@@ -131,4 +144,6 @@ try {
   throw error;
 }
 if (!fs.existsSync(history)||JSON.parse(fs.readFileSync(history)).hash!==sha(desired)) replace(history,JSON.stringify({hash:sha(desired)}));
+if(caption) captionStatus=process.argv.includes('--restore')?'original':'installed';
+console.log(`captionStatus: ${captionStatus}`);
 console.log(`${cssName}: ${desired.equals(original) ? 'restored' : 'patched'}`);

@@ -69,7 +69,15 @@ node sidebar-wallpaper.mjs
 node sidebar-wallpaper.mjs --check
 ```
 
-首次检查会生成本地基线。完成后应显示 match 为 true、archiveNeedsWrite 和 captionChange 为 false。若资源结构、哈希或索引大小异常，停止安装，不强制改哈希。其他版本可能缺少适配窗口按钮的模块，仍需目视检查。
+首次检查会生成本地基线。完成后应显示 captionStatus 为 installed、match 为 true、archiveNeedsWrite 和 captionChange 为 false。若资源结构、哈希或索引大小异常，停止安装，不强制改哈希。
+
+### 已安装设备更新与右上角灰底排查
+
+1. 在现有插件目录检查 git status 和远端。若使用本仓库且工作区干净，执行 git pull --ff-only origin main。若有本地改动，先备份并人工合并。保留本机 machine.json、settings.json、stream-id、builds 和壁纸库。不要从其他设备复制程序资源。
+2. 按第 3 步重新验证、加载两个插件。保存工作，退出 Orca，再按第 4 步应用并复查。只拉取代码或重启 run.pyw 不会修改已经安装的按钮模块。
+3. 右上角最小化、最大化和关闭按钮由原生窗口绘制。检查输出中的 version 是否对应实际启动的 Orca。captionStatus 为 original 表示原生模块尚未应用透明处理，installed 表示已写入。unsupported 表示无法安全匹配该版本，即使壁纸正常也可能有灰底。此时不要强改资源，只报告版本和检查输出，等待适配。
+4. 按第 5 步启动。若 installed 仍有灰底，核对 machine.json 的 orcaDir 与正在运行的程序路径，以及浅色、深色的主题选择。切换最大化和普通窗口进行目视验证。
+5. 打开「壁纸设置 → 外观 → 文件与图片预览」，将预览背景透明度调至 100%、模糊设为 0 像素，点击应用设置。旧设置会保留，升级后可手动调整。分别打开文本和图片，确认留白区域透出壁纸，再降低透明度检查底色变化。图片自己的白色像素会保留。
 
 ## 5. 启动及验收
 

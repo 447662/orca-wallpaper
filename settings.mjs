@@ -19,7 +19,7 @@ export const defaults = Object.freeze({
   iconFollowPrimary: true, iconColor: '#FFFFFF', textShadow: true, shadowColor: '#000000',
   shadowStrength: 60, shadowBlur: 3, autoTextContrast: false,
   rightSidebarAlpha: 0, rightSidebarBlur: 0, settingsAlpha: 0, settingsBlur: 60,
-  titlebarAlpha: 0, titlebarBlur: 0, filePreviewAlpha: 90, filePreviewBlur: 24, hoverCardAlpha: 61, hoverCardBlur: 16,
+  titlebarAlpha: 0, titlebarBlur: 0, filePreviewAlpha: 0, filePreviewBlur: 0, hoverCardAlpha: 61, hoverCardBlur: 16,
   glassSettingsCardsClear: false, glassSettingsWindowClear: false,
   transition: 'cut', transitionSpeed: 'normal', videoVolume: 0, videoAudio: false,
   typeFilter: ['video', 'web', 'image', 'scene'], ratingFilter: ['everyone', 'pg13', 'mature', 'unrated'], orientation: 'all', hiddenIds: [],
@@ -128,7 +128,30 @@ function isBright(image) {
 
 export function updateTheme(state, settings = readSettings()) {
   if (!state) return;
-  const image = `wallpaper-${state.slot}.jpg`;
+  let image = `wallpaper-${state.slot}.jpg`;
+  // Use the existing theme image URL to carry two bounded values without
+  // unsupported theme tokens or extra precision in the packed opacity.
+  const folder = path.join(root,'theme');
+  const source = path.join(folder,image);
+  const marker = path.join(root,'preview-cache.json');
+  let previous;
+  if (fs.existsSync(marker)) previous = JSON.parse(fs.readFileSync(marker,'utf8')).image;
+  if (fs.existsSync(source) && (settings.filePreviewAlpha || settings.filePreviewBlur)) {
+    image = `preview-${state.slot}-pa${settings.filePreviewAlpha}-pb${settings.filePreviewBlur}.jpg`;
+    const dest = path.join(folder,image);
+    const before = fs.statSync(source);
+    if (!fs.existsSync(dest) || fs.statSync(dest).ino !== before.ino) {
+      const tmp = path.join(root,'.wallpaper-'+randomUUID()+'.tmp');
+      try {
+        try { fs.linkSync(source,tmp); }
+        catch (err) {
+          if (!['EPERM','ENOTSUP','EINVAL','EXDEV'].includes(err.code)) throw err;
+          fs.copyFileSync(source,tmp);
+        }
+        fs.renameSync(tmp,dest);
+      } finally { fs.rmSync(tmp,{force:true}); }
+    }
+  }
   const video = `wallpaper-${state.slot}.mp4`;
   const colors = palette(settings, settings.autoTextContrast && isBright(image));
   const modes = { light: ['#fbfbfc', '#16171a'], dark: ['#191b21', '#f1f2f5'] };
@@ -150,5 +173,10 @@ export function updateTheme(state, settings = readSettings()) {
     if (!fs.existsSync(file) || JSON.stringify(JSON.parse(fs.readFileSync(file, 'utf8'))) !== JSON.stringify(definition)) {
       writeJson(file, definition);
     }
+  }
+  if (previous !== image) {
+    writeJson(marker,{image});
+    if (/^preview-[01]-pa[0-9]{1,3}-pb[0-9]{1,2}\.jpg$/.test(previous))
+      fs.rmSync(path.join(folder,previous),{force:true});
   }
 }

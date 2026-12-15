@@ -96,7 +96,7 @@ export default function activate(orca) {
       sidebarPanelAlpha: 100 - (source.leftSidebarTransparency ?? 100), sidebarBlur: source.sidebarBlur ?? 16,
       settingsAlpha: 100 - (source.settingsWindowTransparency ?? 100), settingsBlur: source.settingsWindowBlur ?? 60,
       titlebarAlpha: 100 - (source.titlebarTransparency ?? 100), titlebarBlur: source.titlebarBlur ?? 60,
-      filePreviewAlpha: 100 - (source.filePreviewTransparency ?? 10), filePreviewBlur: source.filePreviewBlur ?? 24,
+      filePreviewAlpha: 100 - (source.filePreviewTransparency ?? 100), filePreviewBlur: source.filePreviewBlur ?? defaults.filePreviewBlur,
       hoverCardAlpha: 100 - (source.hoverCardTransparency ?? 39), hoverCardBlur: source.hoverCardBlur ?? 16,
       glassSettingsCardsClear: Boolean(source.glassSettingsCardsClear), glassSettingsWindowClear: Boolean(source.glassSettingsWindowClear),
       fit: source.objectFit === 'contain' ? 'contain' : 'cover', follow: false, motion: !source.startPaused,
