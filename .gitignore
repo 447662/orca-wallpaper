@@ -1,0 +1,21 @@
+# Only source and documentation belong in the public repository.
+*
+!/.gitignore
+!/README.md
+!/INSTALL.md
+!/requirements.txt
+!/live.py
+!/run.pyw
+!/sync.mjs
+!/settings.mjs
+!/sidebar-wallpaper.css
+!/sidebar-wallpaper.mjs
+!/theme/
+!/theme/orca-plugin.json
+!/settings-panel/
+!/settings-panel/orca-plugin.json
+!/settings-panel/worker.mjs
+!/settings-panel/panel.tsx
+!/settings-panel/color_picker.py
+!/tests/
+!/tests/portable.test.mjs

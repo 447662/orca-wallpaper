@@ -1,0 +1,105 @@
+# Windows 安装与回退指南
+
+供目标电脑上的 Agent 逐步执行。使用普通用户 PowerShell。仓库放在独立、可写且长期保留的位置，避开 Orca 安装目录。不要复制其他电脑的数据库、授权、壁纸流地址、快捷方式或构建备份。
+
+## 1. 环境与路径
+
+使用 Windows 10/11 x64、Steam Wallpaper Engine、Node.js 22 或 24、Python 3.11 或 3.12 x64、FFmpeg 和 FFprobe。确保 Orca 和终端能从 PATH 找到相关工具。先在主屏应用一张本地视频或场景壁纸，并启动平时使用的 Orca。
+
+```powershell
+git clone https://github.com/447662/orca-wallpaper.git
+Set-Location orca-wallpaper
+Get-Command node,py,ffmpeg,ffprobe,orca
+$windows = @(Get-Process Orca | Where-Object MainWindowTitle)
+if ($windows.Count -ne 1) { throw '请确认唯一的 Orca 主窗口' }
+$app = Split-Path -Parent $windows[0].Path
+$app
+Get-Item (Join-Path $app 'resources/app.asar')
+Get-NetTCPConnection -LocalPort 49281 -State Listen -ErrorAction SilentlyContinue
+```
+
+接下来均在仓库根目录执行。核实实际安装位置和桌面入口。若缺少 CLI，使用该安装目录 resources 下 bin 里的 orca.exe，以下用 orca 表示。先检查 orca --help 是否支持 plugin dev load。
+
+记录旧主题、插件路径和快捷方式。若 49281 被占用或已有同名插件，先核实来源并备份，避免重复安装。不要强制结束其他进程。如果组织策略、签名校验或权限禁止修改资源，停止并说明，不关闭安全检查。
+
+## 2. 创建本机环境
+
+保持同一个 PowerShell 会话。已有 machine.json 时核对 orcaDir，已有 stream-id 时不要覆盖。不要打印或同步本地流地址。
+
+```powershell
+if (!(Test-Path machine.json)) {
+  @{orcaDir=$app} | ConvertTo-Json | Set-Content machine.json -Encoding utf8
+}
+if (!(Test-Path stream-id)) {
+  node -e "require('fs').writeFileSync('stream-id',require('crypto').randomBytes(24).toString('hex'),{flag:'wx'})"
+}
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -c "import cv2,win32gui,psutil,windows_capture,PIL,PySide6"
+node --test tests/portable.test.mjs
+```
+
+只有 Python 3.11 时改用 py -3.11。Steam 自动定位失败可将 ORCA_WALLPAPER_ENGINE_ROOT 设为含 config.json 和 wallpaper64.exe 的目录。FFmpeg 可用 ORCA_WALLPAPER_FFMPEG 指定完整路径，FFprobe 需在同一目录。启动器和 Orca 也需要继承这些环境变量。
+
+## 3. 首次同步及插件授权
+
+保持 Orca 和 Wallpaper Engine 打开。逐条检查，失败时先处理原因。
+
+```powershell
+node sync.mjs --once
+Get-Item theme/light.json,theme/dark.json,live-frame.jpg
+orca plugin validate "$PWD\theme" --json
+orca plugin validate "$PWD\settings-panel" --json
+orca plugin dev load "$PWD\theme" --json
+orca plugin dev load "$PWD\settings-panel" --json
+orca plugin list --json
+```
+
+设置页是 trusted-worker，可访问本地文件、启动进程。先审查源码和权限。需要批准时按目标设备用户的授权和本机 CLI 提示操作，检查 orca plugin dev load --help，只用本次返回的指纹，不复制其他设备的授权。
+
+在 Orca 外观里，将浅色和深色应用主题分别选为「Wallpaper Engine 同步（浅色）」和「Wallpaper Engine 同步（深色）」。打开右侧「壁纸设置」。此时可能只有首帧，继续安装界面补丁。不要直接修改配置数据库。
+
+## 4. 安装或刷新界面补丁
+
+先保存工作，通过应用菜单「文件 → 退出」正常退出，确认目标目录下的 Orca.exe 已经退出。不要只关闭到托盘。首次安装或升级时，在仓库外备份该版本的 resources/app.asar 和 resources/app.asar.unpacked/out/renderer/assets，记录版本和原始哈希。脚本还会在 builds 按版本保留基线，不要删除或提交。
+
+```powershell
+node sidebar-wallpaper.mjs --check
+node sidebar-wallpaper.mjs
+node sidebar-wallpaper.mjs --check
+```
+
+首次检查会生成本地基线。完成后应显示 match 为 true、archiveNeedsWrite 和 captionChange 为 false。若资源结构、哈希或索引大小异常，停止安装，不强制改哈希。其他版本可能缺少适配窗口按钮的模块，仍需目视检查。
+
+## 5. 启动及验收
+
+```powershell
+Start-Process -FilePath "$PWD\.venv\Scripts\pythonw.exe" -ArgumentList ('"' + "$PWD\run.pyw" + '"') -WorkingDirectory "$PWD"
+```
+
+以后手动使用这个入口。可另建快捷方式，目标为仓库 .venv 下 Scripts 里的 pythonw.exe，参数是加双引号的 run.pyw 完整路径，起始位置是仓库目录。保留原快捷方式。直接打开 Orca.exe 不会启动轮换循环。
+
+- 检查 live-status.json，时间应更新，clients 至少为 1，动态壁纸的 frames 持续增长。确认画面在动，不能只看插件提示。
+- 切换一张视频和一张场景，在窄窗、宽窗、最大化下核对标题栏、右侧灰边、窗口按钮和滚动条。检查任务栏无额外渲染窗口。
+- 调整颜色，折叠和展开设置。图标、阴影、原生文字和部分玻璃参数需退出后重做第 4 步。等待旧渲染进程和启动器退出，再从上述入口重开，确认仍能播放。
+- 出错先查 startup-errors.log、last-tick.log、live-error.log、capture-size.json 和插件状态。若只有静态首帧，核实端口、主题和补丁版本。不要公开含路径的日志、画面或 stream-id。
+
+## 6. 更新与卸载
+
+升级 Orca 前先回退程序资源。升级后核实安装目录和 machine.json，针对新版本重做第 4、5 步。不要跨版本恢复旧 ASAR。更新插件前保留旧版和本地配置。如果脚本无法识别新版，保留原生界面等待适配。
+
+卸载时先在 Orca 中切回原主题，再按本机 CLI 的帮助卸载两个开发路径。
+
+```powershell
+orca plugin dev unload "$PWD\settings-panel" --json
+orca plugin dev unload "$PWD\theme" --json
+```
+
+正常退出 Orca，再执行以下资源回退命令。
+
+```powershell
+node sidebar-wallpaper.mjs --restore
+node sidebar-wallpaper.mjs --restore --check
+```
+
+确认 match 为 true、archiveNeedsWrite 为 false，核对原始文件哈希，再使用原快捷方式启动。若升级已覆盖文件，先核实版本，必要时用官方同版本安装程序修复。保留用户配置和备份，不自行删除。

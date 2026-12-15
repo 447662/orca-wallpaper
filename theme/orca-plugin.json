@@ -1,0 +1,15 @@
+{
+  "manifestVersion": 2,
+  "execution": "data",
+  "id": "wallpaper-engine-sync",
+  "name": "Wallpaper Engine 同步",
+  "version": "1.0.0",
+  "description": "跟随 Wallpaper Engine 主显示器的本地壁纸。",
+  "engines": { "orca": ">=1.4.254" },
+  "contributes": {
+    "themes": [
+      { "id": "light", "title": "Wallpaper Engine 同步（浅色）", "path": "light.json" },
+      { "id": "dark", "title": "Wallpaper Engine 同步（深色）", "path": "dark.json" }
+    ]
+  }
+}

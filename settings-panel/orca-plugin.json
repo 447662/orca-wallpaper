@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "wallpaper-engine-settings",
+  "name": "壁纸设置",
+  "version": "1.0.0",
+  "description": "调整 Wallpaper Engine 同步的画面、底色和清晰度。",
+  "engines": { "orca": ">=1.4.308" },
+  "main": "worker.mjs",
+  "contributes": {
+    "panels": [{ "id": "settings", "title": "壁纸设置", "icon": "settings", "ui": "components", "entry": "panel.tsx" }]
+  }
+}

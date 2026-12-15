@@ -1,0 +1,223 @@
+/* Orca Wallpaper Engine sidebar integration */
+:root[data-theme-background][style*="local.wallpaper-engine-sync/"] {
+  --orca-clear-caption: 1;
+  /* Keep the layout inset but let the wallpaper show through its right edge. */
+  & .app-shell-frame[data-shell-card] {
+    box-shadow: none !important;
+  }
+  & :is(.window-controls, .window-controls-titlebar-spacer, .side-activity-bar-windows-inset) {
+    background: transparent !important;
+  }
+  & :is([data-right-sidebar-open], [data-right-sidebar-panel-column], [data-right-sidebar-panel], [data-right-sidebar-panel] *) {
+    scrollbar-color: color-mix(in srgb, var(--foreground) 36%, transparent) transparent !important;
+    scrollbar-width: thin;
+  }
+  & [data-right-sidebar-open] ::-webkit-scrollbar-track,
+  & [data-right-sidebar-open] ::-webkit-scrollbar-corner {
+    background: transparent !important;
+  }
+}
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"] {
+  --encoded: round(nearest, calc(var(--orca-theme-background-opacity) * 3949916480386321), 1);
+  --orca-wallpaper-v0: round(down, calc(var(--encoded) / (101 * 101 * 101 * 101 * 101 * 61 * 61)), 1);
+  --orca-wallpaper-v1: round(down, mod(calc(var(--encoded) / (101 * 101 * 101 * 101 * 61 * 61)), 101), 1);
+  --orca-wallpaper-v2: round(down, mod(calc(var(--encoded) / (101 * 101 * 101 * 61 * 61)), 101), 1);
+  --orca-wallpaper-v3: round(down, mod(calc(var(--encoded) / (101 * 101 * 61 * 61)), 101), 1);
+  --orca-wallpaper-v4: round(down, mod(calc(var(--encoded) / (101 * 61 * 61)), 101), 1);
+  --orca-wallpaper-v5: round(down, mod(calc(var(--encoded) / (61 * 61)), 101), 1);
+  --orca-wallpaper-v6: round(down, mod(calc(var(--encoded) / 61), 61), 1);
+  --orca-wallpaper-v7: round(down, mod(var(--encoded), 61), 1);
+  --wallpaper-strength: calc(var(--orca-wallpaper-v0) / 100);
+  --orca-wallpaper-surface-alpha: calc(var(--orca-wallpaper-v1) / 100);
+  --orca-wallpaper-glass-alpha: calc(var(--orca-wallpaper-v2) / 100);
+  --orca-wallpaper-sidebar-alpha: calc(var(--orca-wallpaper-v3) * 1%);
+  --orca-wallpaper-sidebar-panel-alpha: calc(var(--orca-wallpaper-v4) * 1%);
+  --orca-wallpaper-right-alpha: calc(var(--orca-wallpaper-v5) * 1%);
+  --orca-wallpaper-sidebar-blur: calc(var(--orca-wallpaper-v6) * 1px);
+  --orca-wallpaper-right-blur: calc(var(--orca-wallpaper-v7) * 1px);
+  --orca-wallpaper-glass-tint: #67DCE7;
+  --orca-wallpaper-glass-border: 40%;
+  --orca-wallpaper-glass-blur: 3px;
+  --orca-wallpaper-scrim: 0.1;
+  --orca-wallpaper-settings-alpha: 0%;
+  --orca-wallpaper-settings-blur: 60px;
+  --orca-wallpaper-titlebar-alpha: 0%;
+  --orca-wallpaper-titlebar-blur: 0px;
+  --orca-wallpaper-preview-alpha: 90%;
+  --orca-wallpaper-preview-blur: 24px;
+  --orca-wallpaper-hover-alpha: 61%;
+  --orca-wallpaper-hover-blur: 16px;
+  --wallpaper-surface: calc(var(--orca-wallpaper-surface-alpha) * 100%);
+  --wallpaper-card: calc(var(--orca-wallpaper-glass-alpha) * 100%);
+  --wallpaper-glass-fill: color-mix(in srgb, var(--orca-wallpaper-glass-tint) var(--wallpaper-card), transparent);
+}
+
+/* Wallpaper text controls */
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"] {
+  --wp-main: var(--chart-1, #FFFFFF);
+  --wp-muted: var(--chart-2, #E0E0E0);
+  --wp-shadow: __SHADOW_RULE__;
+  & body { color: var(--wp-main); }
+  & :is([data-native-chat-root], [data-tab-group-strip-id], [data-orca-status-bar], .settings-view-shell,
+        [data-app-left-column], [data-right-sidebar-open], [data-right-sidebar-panel], [data-plugin-panel-surface]) {
+    --wp-local: var(--wp-main);
+    color: var(--wp-local) !important;
+    text-shadow: var(--wp-shadow) !important;
+  }
+  & [data-app-left-column] { --wp-local: var(--chart-3, var(--wp-main)); }
+  & :is([data-right-sidebar-open], [data-right-sidebar-panel], [data-plugin-panel-surface]) { --wp-local: var(--chart-4, var(--wp-main)); }
+  & :is([data-app-left-column], [data-right-sidebar-open], [data-plugin-panel-surface], [data-native-chat-root],
+        [data-tab-group-strip-id], [data-orca-status-bar], .settings-view-shell) {
+    & :is(p, label, button, h1, h2, h3, h4, [class*="text-foreground"], [class*="text-chat-foreground"],
+        [class*="text-sidebar-foreground"], [class*="text-card-foreground"], [class*="text-worktree-sidebar-foreground"]) {
+      color: var(--wp-local) !important;
+    }
+    & :is([class*="text-muted-foreground"], [class*="text-chat-muted"], [data-muted="true"], small, time) {
+      color: var(--wp-muted) !important;
+    }
+    & :is(input,textarea,select,[contenteditable="true"],[contenteditable="true"] *,[data-composer-field]) {
+      color: var(--chart-5, var(--wp-main)) !important;
+      caret-color: currentColor;
+      text-shadow: var(--wp-shadow) !important;
+    }
+    & svg:is(.lucide,[stroke="currentColor"],[fill="currentColor"]) { color: __ICON__ !important; }
+  }
+}
+/* End wallpaper text controls */
+
+/* Let wallpaper show through when a tab group has no open tabs. */
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  body [data-tab-group-strip-id]:not(:has([data-tab-id])) + * {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"] body {
+  --orca-theme-background-veil: color-mix(in srgb, var(--background) calc((1 - var(--wallpaper-strength)) * 100%), transparent);
+  background-image: linear-gradient(rgba(0, 0, 0, var(--orca-wallpaper-scrim)) 0 0), url("http://127.0.0.1:49281/__STREAM_ID__"), var(--orca-theme-background-image) !important;
+  background-size: cover, var(--orca-theme-background-size), var(--orca-theme-background-size) !important;
+  background-position: center, var(--orca-theme-background-position), var(--orca-theme-background-position) !important;
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"] .theme-background-video > video {
+  opacity: var(--wallpaper-strength);
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  :is([data-sidebar-content-shell]:not([data-app-left-column] *),
+      [data-right-sidebar-open], .settings-view-shell, [data-native-chat-root],
+      [data-tab-group-strip-id], [data-orca-status-bar]) {
+  background-color: color-mix(in srgb, var(--background) var(--wallpaper-surface), transparent) !important;
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  :is([data-app-left-column] :is([data-sidebar-content-shell], .titlebar-left, [data-app-rail-auto-hide], nav),
+      [data-right-sidebar-open] :is([data-right-sidebar-panel-column],
+        [data-right-sidebar-panel-card], .side-activity-bar-windows-inset),
+      .settings-view-shell :is([data-settings-sidebar], [data-settings-card]),
+      [data-right-sidebar-panel="plugin:local.wallpaper-engine-settings/settings"]) {
+  background-color: transparent !important;
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  :is([data-tab-group-strip-id] :is(.bg-pill-active-bg, [aria-selected="true"], [data-state="active"]),
+      [data-app-left-column] [data-app-rail-item][aria-current],
+      [data-bot-sidebar-list] :is(.bg-accent, .bg-muted, .bg-sidebar-accent, .bg-worktree-sidebar-active, [aria-current="page"]),
+      [data-right-sidebar-open] :is([aria-selected="true"], [data-activity-item-id][aria-current], .bg-sidebar, .bg-accent, .bg-muted),
+      [data-native-chat-root] :is(.bg-card, .bg-muted, .bg-chat-composer-surface, .native-chat-composer-card)) {
+  background-color: color-mix(in srgb, var(--background) var(--wallpaper-surface), transparent) !important;
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  [data-bot-panel-sticky-header]::before {
+  background-color: var(--wallpaper-glass-fill) !important;
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  :is([data-settings-group-card], [data-native-chat-root] .native-chat-composer-card,
+      [data-native-chat-root] .bg-card:not(.bg-card .bg-card),
+      [data-plugin-panel-surface="plugin:local.wallpaper-engine-settings/settings"] [data-background="card"],
+      [data-tab-group-strip-id] .bg-pill-active-bg,
+      [data-bot-sidebar-chat][aria-current="true"],
+      .pane-title-bar[data-chromeless] .pane-title-actions button) {
+  background-color: var(--wallpaper-glass-fill) !important;
+  border-color: color-mix(in srgb, var(--orca-wallpaper-glass-tint) var(--orca-wallpaper-glass-border), transparent);
+  backdrop-filter: blur(var(--orca-wallpaper-glass-blur));
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  [data-worktree-sidebar] :is([data-worktree-sticky-header], [data-worktree-sticky-header] .bg-worktree-sidebar, [data-worktree-card-surface], [data-worktree-family-segment]) {
+  background: color-mix(in srgb, var(--orca-wallpaper-glass-tint) var(--orca-wallpaper-sidebar-panel-alpha), transparent) !important;
+  backdrop-filter: blur(var(--orca-wallpaper-sidebar-blur)) !important;
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  [data-app-left-column] {
+  background-color: color-mix(in srgb, var(--orca-wallpaper-glass-tint) var(--orca-wallpaper-sidebar-panel-alpha), transparent) !important;
+  backdrop-filter: blur(var(--orca-wallpaper-sidebar-blur));
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  [data-right-sidebar-open] {
+  background-color: color-mix(in srgb, var(--orca-wallpaper-glass-tint) var(--orca-wallpaper-right-alpha), transparent) !important;
+  backdrop-filter: blur(var(--orca-wallpaper-right-blur));
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  [data-app-left-column] [data-sidebar-content-shell] {
+  background-color: color-mix(in srgb, var(--orca-wallpaper-glass-tint) var(--orca-wallpaper-sidebar-alpha), transparent) !important;
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  .settings-view-shell {
+  background-color: color-mix(in srgb, var(--orca-wallpaper-glass-tint) var(--orca-wallpaper-settings-alpha), transparent) !important;
+  backdrop-filter: blur(var(--orca-wallpaper-settings-blur));
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  :is([data-tab-group-strip-id], .titlebar-left, .titlebar) {
+  background: color-mix(in srgb, var(--orca-wallpaper-glass-tint) var(--orca-wallpaper-titlebar-alpha), transparent) !important;
+  border-bottom-color: transparent !important;
+  backdrop-filter: blur(var(--orca-wallpaper-titlebar-blur));
+}
+
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  :is([data-file-preview], [data-file-preview] [data-background="card"]) {
+  background-color: color-mix(in srgb, var(--orca-wallpaper-glass-tint) var(--orca-wallpaper-preview-alpha), transparent) !important;
+  backdrop-filter: blur(var(--orca-wallpaper-preview-blur));
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  :is([data-hover-card], [role="tooltip"]) {
+  background-color: color-mix(in srgb, var(--orca-wallpaper-glass-tint) var(--orca-wallpaper-hover-alpha), transparent) !important;
+  backdrop-filter: blur(var(--orca-wallpaper-hover-blur));
+}
+
+/* Orca menus and command sheets render in a portal outside the chat surface. */
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  :is([role="dialog"], [role="menu"], [role="listbox"]:not([data-worktree-sidebar]), [data-radix-popper-content-wrapper] > *,
+      [data-slot="dialog-content"], [data-slot="popover-content"], [data-slot="command"]),
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  :is([role="dialog"], [role="menu"], [role="listbox"]:not([data-worktree-sidebar])) [data-background="card"] {
+  background-color: color-mix(in srgb, var(--orca-wallpaper-glass-tint) 30%, transparent) !important;
+  border-color: color-mix(in srgb, var(--orca-wallpaper-glass-tint) 35%, transparent) !important;
+  backdrop-filter: blur(24px) saturate(140%);
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  :is([data-plugin-panel-surface="plugin:local.wallpaper-engine-settings/settings"] [data-component="row"],
+      [data-plugin-panel-surface="plugin:local.wallpaper-engine-settings/settings"] [data-orca-component="Row"]) {
+  min-width: 0;
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  :is([data-composer-field], .native-chat-composer-gutter):not(.native-chat-composer-card) {
+  background-color: transparent !important;
+  backdrop-filter: none !important;
+}
+
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
+  .native-chat-composer-card {
+  border-radius: 16px;
+}
