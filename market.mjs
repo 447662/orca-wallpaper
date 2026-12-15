@@ -10,7 +10,7 @@ export default async function activate(orca) {
     'live.py','.venv/Scripts/pythonw.exe'];
   if (process.platform !== 'win32' || !required.every(file => fs.existsSync(path.join(home,file)))) {
     orca.panels.handle('read', () => { throw new Error(
-      '请先在 Windows 用户主目录的 orca-wallpaper 文件夹完成配套安装。请让 Agent 按 https://github.com/447662/orca-wallpaper/blob/v1.0.0/INSTALL.md 的市场版步骤操作，完成后重新加载插件。'
+      '请先在 Windows 用户主目录的 orca-wallpaper 文件夹完成配套安装。请让 Agent 按 https://github.com/447662/orca-wallpaper/blob/v1.0.1/INSTALL.md 的市场版步骤操作，完成后重新加载插件。'
     ); });
     orca.panels.handle('library', () => ({ entries: [], total: 0 }));
     return;

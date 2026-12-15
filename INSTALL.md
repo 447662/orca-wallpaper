@@ -4,13 +4,13 @@
 
 ## 市场版与源码版二选一
 
-**已从市场安装 Orca Wallpaper 的用户**只需用市场版面板。它会访问当前 Windows 账户下固定的配套目录，读取设置并启动本地程序。请只使用自己控制的目录，审查源码后再授权。面板不会自动下载依赖或修改 Orca。按下列步骤完成配套安装。
+**已从市场安装 Wallpaper Engine for Orca 的用户**只需用市场版面板。它会访问当前 Windows 账户下固定的配套目录，读取设置并启动本地程序。请只使用自己控制的目录，审查源码后再授权。面板不会自动下载依赖或修改 Orca。按下列步骤完成配套安装。
 
 1. 先检查第 1 步的环境。在 PowerShell 里用以下命令替代第 1 步的克隆和切换目录命令。若目标已存在，先核实来源和本地修改，不覆盖已有文件。
 
 ~~~powershell
 Set-Location $HOME
-git clone --branch v1.0.0 https://github.com/447662/orca-wallpaper.git orca-wallpaper
+git clone --branch v1.0.1 https://github.com/447662/orca-wallpaper.git orca-wallpaper
 Set-Location orca-wallpaper
 ~~~
 
