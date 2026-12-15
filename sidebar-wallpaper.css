@@ -115,7 +115,7 @@
       [data-right-sidebar-open] :is([data-right-sidebar-panel-column],
         [data-right-sidebar-panel-card], .side-activity-bar-windows-inset),
       .settings-view-shell :is([data-settings-sidebar], [data-settings-card]),
-      [data-right-sidebar-panel="plugin:local.wallpaper-engine-settings/settings"]) {
+      :is([data-right-sidebar-panel="plugin:local.wallpaper-engine-settings/settings"], [data-right-sidebar-panel="plugin:447662.wallpaper-engine-settings/settings"])) {
   background-color: transparent !important;
 }
 
@@ -136,7 +136,7 @@
 :root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
   :is([data-settings-group-card], [data-native-chat-root] .native-chat-composer-card,
       [data-native-chat-root] .bg-card:not(.bg-card .bg-card),
-      [data-plugin-panel-surface="plugin:local.wallpaper-engine-settings/settings"] [data-background="card"],
+      :is([data-plugin-panel-surface="plugin:local.wallpaper-engine-settings/settings"], [data-plugin-panel-surface="plugin:447662.wallpaper-engine-settings/settings"]) [data-background="card"],
       [data-tab-group-strip-id] .bg-pill-active-bg,
       [data-bot-sidebar-chat][aria-current="true"],
       .pane-title-bar[data-chromeless] .pane-title-actions button) {
@@ -215,8 +215,8 @@
 }
 
 :root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
-  :is([data-plugin-panel-surface="plugin:local.wallpaper-engine-settings/settings"] [data-component="row"],
-      [data-plugin-panel-surface="plugin:local.wallpaper-engine-settings/settings"] [data-orca-component="Row"]) {
+  :is(:is([data-plugin-panel-surface="plugin:local.wallpaper-engine-settings/settings"], [data-plugin-panel-surface="plugin:447662.wallpaper-engine-settings/settings"]) [data-component="row"],
+      :is([data-plugin-panel-surface="plugin:local.wallpaper-engine-settings/settings"], [data-plugin-panel-surface="plugin:447662.wallpaper-engine-settings/settings"]) [data-orca-component="Row"]) {
   min-width: 0;
 }
 

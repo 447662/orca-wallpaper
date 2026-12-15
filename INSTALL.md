@@ -2,6 +2,23 @@
 
 供目标电脑上的 Agent 逐步执行。使用普通用户 PowerShell。仓库放在独立、可写且长期保留的位置，避开 Orca 安装目录。不要复制其他电脑的数据库、授权、壁纸流地址、快捷方式或构建备份。
 
+## 市场版与源码版二选一
+
+**已从市场安装 Orca Wallpaper 的用户**只需用市场版面板。它会访问当前 Windows 账户下固定的配套目录，读取设置并启动本地程序。请只使用自己控制的目录，审查源码后再授权。面板不会自动下载依赖或修改 Orca。按下列步骤完成配套安装。
+
+1. 先检查第 1 步的环境。在 PowerShell 里用以下命令替代第 1 步的克隆和切换目录命令。若目标已存在，先核实来源和本地修改，不覆盖已有文件。
+
+~~~powershell
+Set-Location $HOME
+git clone --branch v1.0.0 https://github.com/447662/orca-wallpaper.git orca-wallpaper
+Set-Location orca-wallpaper
+~~~
+
+2. 继续第 1 步的环境检查及第 2 至 5 步。第 3 步只加载 theme，跳过所有针对 settings-panel 的开发插件命令，避免重复面板。首次启动完成后检查市场面板能否读取当前壁纸。升级时配套目录与市场版须保持同一版本，使用对应标签，勿直接拉取开发分支。
+3. 卸载时从市场移除面板，第 6 步只卸载 theme 并回退资源。只移除市场面板不会恢复程序资源。
+
+**源码版或已使用开发插件的设备**继续使用原目录和两个开发插件，直接从第 1 步开始，无需重复安装市场版。
+
 ## 1. 环境与路径
 
 使用 Windows 10/11 x64、Steam Wallpaper Engine、Node.js 22 或 24、Python 3.11 或 3.12 x64、FFmpeg 和 FFprobe。确保 Orca 和终端能从 PATH 找到相关工具。先在主屏应用一张本地视频或场景壁纸，并启动平时使用的 Orca。
@@ -73,7 +90,7 @@ node sidebar-wallpaper.mjs --check
 
 ### 已安装设备更新与右上角灰底排查
 
-1. 在现有插件目录检查 git status 和远端。若使用本仓库且工作区干净，执行 git pull --ff-only origin main。若有本地改动，先备份并人工合并。保留本机 machine.json、settings.json、stream-id、builds 和壁纸库。不要从其他设备复制程序资源。
+1. 源码版在现有插件目录检查 git status 和远端。若使用本仓库且工作区干净，执行 git pull --ff-only origin main。若有本地改动，先备份并人工合并。保留本机 machine.json、settings.json、stream-id、builds 和壁纸库。不要从其他设备复制程序资源。
 2. 按第 3 步重新验证、加载两个插件。保存工作，退出 Orca，再按第 4 步应用并复查。只拉取代码或重启 run.pyw 不会修改已经安装的按钮模块。
 3. 右上角最小化、最大化和关闭按钮由原生窗口绘制。检查输出中的 version 是否对应实际启动的 Orca。captionStatus 为 original 表示原生模块尚未应用透明处理，installed 表示已写入。unsupported 表示无法安全匹配该版本，即使壁纸正常也可能有灰底。此时不要强改资源，只报告版本和检查输出，等待适配。
 4. 按第 5 步启动。若 installed 仍有灰底，核对 machine.json 的 orcaDir 与正在运行的程序路径，以及浅色、深色的主题选择。切换最大化和普通窗口进行目视验证。

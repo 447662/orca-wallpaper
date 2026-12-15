@@ -14,7 +14,7 @@ for(const variant of ['original','renamed','unsupported']) test('patch, integrit
   const assets=path.join(app,'resources/app.asar.unpacked/out/renderer/assets');
   fs.mkdirSync(assets,{recursive:true});
   fs.mkdirSync(path.join(dir,'theme'),{recursive:true});
-  for(const name of ['settings.mjs','sidebar-wallpaper.mjs','sidebar-wallpaper.css'])
+  for(const name of ['runtime.mjs','settings.mjs','sidebar-wallpaper.mjs','sidebar-wallpaper.css'])
     fs.copyFileSync(new URL('../'+name,import.meta.url),path.join(dir,name));
   const settings=await import(pathToFileURL(path.join(dir,'settings.mjs')));
   settings.updateTheme({slot:0,live:true});
@@ -84,4 +84,25 @@ for(const variant of ['original','renamed','unsupported']) test('patch, integrit
   for(const [file,text] of Object.entries(contents))assert.equal(fs.readFileSync(path.join(assets,file),'utf8'),text);
   fs.appendFileSync(path.join(assets,name),'external');
   assert.throws(()=>run(),/integrity/);
+});
+
+test('market panel explains setup and reads the companion settings', async t => {
+  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'orca-market-test-'));
+  t.after(()=>fs.rmSync(temp,{recursive:true,force:true}));
+  const home=path.join(temp,'orca-wallpaper');
+  const run=()=>JSON.parse(execFileSync(process.execPath,['--input-type=module','-e',`
+    import activate from './market.mjs';
+    const handlers={};
+    await activate({panels:{handle:(key,fn)=>handlers[key]=fn}});
+    try {console.log(JSON.stringify(handlers.read().settings.wallpaper))}
+    catch(err) {console.log(JSON.stringify(err.message))}
+  `],{cwd:new URL('../',import.meta.url),env:{...process.env,USERPROFILE:temp,HOME:temp},encoding:'utf8'}));
+  assert.match(run(),/INSTALL.md/);
+  if(process.platform!=='win32')return;
+  for(const file of ['machine.json','stream-id','theme/light.json','theme/dark.json','live.py','.venv/Scripts/pythonw.exe']){
+    fs.mkdirSync(path.dirname(path.join(home,file)),{recursive:true});
+    fs.writeFileSync(path.join(home,file),'{}');
+  }
+  fs.writeFileSync(path.join(home,'settings.json'),JSON.stringify({wallpaper:47}));
+  assert.equal(run(),47);
 });

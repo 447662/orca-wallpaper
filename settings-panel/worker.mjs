@@ -7,7 +7,7 @@ import { defaults, normalizeSettings, readSettings, readState, root, saveSetting
 import { listWallpapers, syncNow } from '../sync.mjs';
 
 const dshConfigPath = path.join(os.homedir(), '.dsh-wallpaper-engine', 'config.json');
-const previewDirectory = path.join(path.dirname(fileURLToPath(import.meta.url)), 'previews');
+const previewDirectory = path.join(root, 'settings-panel', 'previews');
 const ffmpeg = process.env.ORCA_WALLPAPER_FFMPEG || 'ffmpeg.exe';
 
 function view() {

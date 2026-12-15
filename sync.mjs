@@ -3,9 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readSettings, readState, updateTheme, writeJson } from './settings.mjs';
+import { root as directory, readSettings, readState, updateTheme, writeJson } from './settings.mjs';
 
-const directory = path.dirname(fileURLToPath(import.meta.url));
 const theme = path.join(directory, 'theme');
 const statePath = path.join(directory, 'state.json');
 const ffmpeg = process.env.ORCA_WALLPAPER_FFMPEG || 'ffmpeg.exe';

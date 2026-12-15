@@ -1,10 +1,11 @@
+import { marketHome } from './runtime.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-export const root = path.dirname(fileURLToPath(import.meta.url));
+export const root = marketHome ?? path.dirname(fileURLToPath(import.meta.url));
 const configPath = path.join(root, 'settings.json');
 export const defaults = Object.freeze({
   wallpaper: 65, surface: 0, card: 0, fit: 'cover', position: 'center', follow: true, motion: true,

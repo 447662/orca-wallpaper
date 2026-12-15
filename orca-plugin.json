@@ -1,0 +1,29 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "wallpaper-engine-settings",
+  "name": "Orca Wallpaper",
+  "version": "1.0.0",
+  "description": "Windows Wallpaper Engine controls for Orca. Requires separate manual setup of the local renderer, theme and UI patch. See INSTALL.md.",
+  "engines": {
+    "orca": ">=1.4.308"
+  },
+  "main": "market.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "settings",
+        "title": "壁纸设置",
+        "icon": "settings",
+        "ui": "components",
+        "entry": "settings-panel/panel.tsx"
+      }
+    ]
+  },
+  "publisher": "447662",
+  "license": "MIT",
+  "cover": {
+    "path": "cover.jpg",
+    "alt": "Orca Wallpaper — an aurora visible through a transparent window"
+  }
+}
