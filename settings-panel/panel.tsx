@@ -257,6 +257,9 @@ export default function Panel() {
             <Section title="文件与图片预览">
               <Slider label="预览背景透明度（%）" value={100 - s.filePreviewAlpha} min={0} max={100} showValue onChange={(value) => edit('filePreviewAlpha', 100 - value)} />
               <SliderField state={s} field="filePreviewBlur" label="预览背景模糊（像素）" max={60} />
+              <Button variant="outline" disabled={read(busy)} onPress={() => update(draft, (state) => ({
+                ...state, filePreviewAlpha: 0, filePreviewBlur: 0
+              }))}>恢复透明预览</Button>
               <Text muted size="sm">透明度 100% 且模糊为 0 时直接显示壁纸。点击应用设置后生效，不改变图片本身。</Text>
             </Section>
             <Section title="界面分区玻璃">

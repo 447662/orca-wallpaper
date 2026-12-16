@@ -3,7 +3,7 @@
   "execution": "data",
   "id": "wallpaper-engine-sync",
   "name": "Wallpaper Engine 同步",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "跟随 Wallpaper Engine 主显示器的本地壁纸。",
   "engines": { "orca": ">=1.4.254" },
   "contributes": {

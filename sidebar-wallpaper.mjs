@@ -50,6 +50,18 @@ if (/__[A-Z0-9_]+__/.test(overlayText)) throw new Error('Unresolved wallpaper te
 for (const [key,prop,max,unit,end] of [['pa','alpha',100,'%','-'],['pb','blur',60,'px','.jpg']]) {
   for(let n=0;n<=max;n++) overlayText+=`\n:root[data-theme-background][style*="local.wallpaper-engine-sync/preview-"][style*="-${key}${n}${end}"]{--orca-wallpaper-preview-${prop}:${n}${unit}}`;
 }
+// A stale companion stylesheet can otherwise match its own outdated patch.
+const previewRules = [
+  '[data-tab-group-body-id]:has(.bg-editor-surface, [data-editor-actions-trigger])',
+  'var(--orca-wallpaper-preview-alpha)', 'blur(var(--orca-wallpaper-preview-blur))',
+  '.cm-editor', '.monaco-editor', '.bg-editor-surface [class~="bg-muted/20"]'
+];
+function hasPreviewRules(css) {
+  return previewRules.every(rule => css.includes(rule));
+}
+if (!process.argv.includes('--restore') && !hasPreviewRules(overlayText)) {
+  throw Error('Outdated preview CSS. Update the complete companion directory from the same release.');
+}
 const overlay = Buffer.from(overlayText);
 const current = fs.readFileSync(css);
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -133,7 +145,10 @@ function replace(target, contents) {
     fs.rmSync(staging, { force: true });
   }
 }
-if (process.argv.includes('--check')) { console.log({version,cssName,archiveNeedsWrite,captionStatus,captionChange:!!caption,match:current.equals(desired) && !caption && captionStatus!=='unsupported'});process.exit(0); }
+if (process.argv.includes('--check')) { console.log({version,cssName,archiveNeedsWrite,
+  previewRulesInstalled:hasPreviewRules(current),
+  previewTransparency:100-settings.filePreviewAlpha,previewBlur:settings.filePreviewBlur,
+  captionStatus,captionChange:!!caption,match:current.equals(desired) && !caption && captionStatus!=='unsupported'});process.exit(0); }
 if (!current.equals(desired)) replace(css, desired);
 try {
   if(caption)replace(caption.file,caption.after);

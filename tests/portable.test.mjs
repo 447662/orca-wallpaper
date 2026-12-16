@@ -65,6 +65,15 @@ for(const variant of ['original','renamed','unsupported']) test('patch, integrit
   assert.ok(css.includes('"-pb9.jpg"]{--orca-wallpaper-preview-blur:9px}'));
   assert.match(css,/box-shadow: none !important/);
   const result=run('--check');
+  assert.match(result,/previewRulesInstalled: true/);
+  assert.match(result,/previewTransparency: 100/);
+  assert.match(result,/previewBlur: 0/);
+  const companion=path.join(dir,'sidebar-wallpaper.css');
+  const saved=fs.readFileSync(companion,'utf8');
+  fs.writeFileSync(companion,saved.replace('[data-tab-group-body-id]', '[data-file-preview]'));
+  assert.throws(()=>run('--check'),/Outdated preview CSS/);
+  assert.equal(fs.readFileSync(path.join(assets,name),'utf8'),css);
+  fs.writeFileSync(companion,saved);
   const module=fs.readFileSync(path.join(assets,js),'utf8');
   if(variant==='unsupported'){
     assert.match(result,/captionStatus: 'unsupported'/);

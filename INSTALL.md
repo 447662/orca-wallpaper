@@ -10,7 +10,7 @@
 
 ~~~powershell
 Set-Location $HOME
-git clone --branch v1.0.1 https://github.com/447662/orca-wallpaper.git orca-wallpaper
+git clone --branch v1.0.2 https://github.com/447662/orca-wallpaper.git orca-wallpaper
 Set-Location orca-wallpaper
 ~~~
 
@@ -95,6 +95,13 @@ node sidebar-wallpaper.mjs --check
 3. 右上角最小化、最大化和关闭按钮由原生窗口绘制。检查输出中的 version 是否对应实际启动的 Orca。captionStatus 为 original 表示原生模块尚未应用透明处理，installed 表示已写入。unsupported 表示无法安全匹配该版本，即使壁纸正常也可能有灰底。此时不要强改资源，只报告版本和检查输出，等待适配。
 4. 按第 5 步启动。若 installed 仍有灰底，核对 machine.json 的 orcaDir 与正在运行的程序路径，以及浅色、深色的主题选择。切换最大化和普通窗口进行目视验证。
 5. 打开「壁纸设置 → 外观 → 文件与图片预览」，将预览背景透明度调至 100%、模糊设为 0 像素，点击应用设置。旧设置会保留，升级后可手动调整。分别打开文本和图片，确认留白区域透出壁纸，再降低透明度检查底色变化。图片自己的白色像素会保留。
+
+### 更新后预览变白或找不到壁纸设置
+
+- 核对启动入口使用的配套目录。保留本机配置和备份，使用与面板版本匹配的完整源码，避免从旧备份单独覆盖样式文件。遇到 Outdated preview CSS 时先更新配套源码，再执行第 4 步。
+- 执行第 4 步后检查 previewRulesInstalled 为 true。previewTransparency 与 previewBlur 是磁盘配置值，实际显示还需打开文件核对。回退原版后 previewRulesInstalled 为 false 属正常现象。
+- 齿轮消失时，在本机执行 orca plugin list --json。只检查壁纸插件的 status 和 needsReconsent，不公开完整输出。若需重新授权，先核对来源和权限，由用户确认。市场版在插件管理中重新启用。源码版按第 3 步重新加载设置面板并使用此次提示的授权指纹。不要同时启用两个版本。
+- 直接打开面板时，源码版执行 `orca plugin open local.wallpaper-engine-settings --panel settings`，市场版执行 `orca plugin open 447662.wallpaper-engine-settings --panel settings`。在「外观 → 文件与图片预览」选择「恢复透明预览」，再点击「应用设置」。按钮仅重置预览底色和模糊，请一并核对尚未应用的其他修改。
 
 ## 5. 启动及验收
 
