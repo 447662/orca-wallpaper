@@ -1,6 +1,23 @@
 /* Orca Wallpaper Engine sidebar integration */
 :root[data-theme-background][style*="local.wallpaper-engine-sync/"] {
   --orca-clear-caption: 1;
+  /* Landing screen, with or without existing projects. */
+  & .app-layout[data-landing] [data-workspace-shell-content],
+  & .app-layout[data-landing] [data-workspace-shell-content]::before,
+  & .app-layout[data-landing] [data-app-page-column] .absolute.inset-0.bg-background.flex.items-center.justify-center,
+  & .absolute.inset-0.bg-background:has(.size-20.rounded-2xl + h1.text-4xl) {
+    background: transparent !important;
+    backdrop-filter: none !important;
+  }
+  & [data-native-chat-root] .bg-chat-user-surface {
+    background-color: color-mix(in srgb, var(--chat-user-surface) 18%, transparent) !important;
+    backdrop-filter: blur(var(--orca-wallpaper-glass-blur));
+  }
+  /* Clear the project action strip and the halos behind pane controls. */
+  & [data-sidebar-header-actions] > .bg-worktree-sidebar,
+  & .pane-title-bar[data-chromeless] :is(.pane-title-split-trigger, .pane-title-close)::before {
+    background: transparent !important;
+  }
   /* Keep the layout inset but let the wallpaper show through its right edge. */
   & .app-shell-frame[data-shell-card] {
     box-shadow: none !important;
