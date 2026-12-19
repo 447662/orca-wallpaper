@@ -3,7 +3,7 @@
   "execution": "trusted-worker",
   "id": "wallpaper-engine-settings",
   "name": "Wallpaper Engine for Orca",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Windows Wallpaper Engine controls for Orca. Requires separate manual setup of the local renderer, theme and UI patch. See INSTALL.md.",
   "engines": {
     "orca": ">=1.4.308"

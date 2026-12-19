@@ -2,7 +2,7 @@
 
 ![Wallpaper Engine for Orca 封面插画](cover.jpg)
 
-**Windows · v1.0.2 · [MIT](LICENSE)**
+**Windows · v1.0.3 · [MIT](LICENSE)**
 
 **市场安装只提供设置面板。** 请按[市场版配套说明](INSTALL.md)手动安装主题、本地渲染服务及界面补丁。需要 Steam Wallpaper Engine、Python、Node.js 和 FFmpeg。面板使用当前用户权限访问本地文件和启动程序。界面补丁会修改 Orca 安装资源，请先备份。项目不附带工坊壁纸。
 
@@ -21,7 +21,7 @@
 - `settings-panel/` 使用 Orca 组件，运行受信任的本地 worker，按需调用 Python 取色器和 FFmpeg 缩略图工具。
 - `live.py` 在本机回环地址提供 MJPEG。视频用 OpenCV 解码，网页和场景用 Wallpaper Engine 独立渲染，只采集渲染窗口的客户区。静态图片直接读取。
 - `sidebar-wallpaper.mjs` 备份并更新样式、兼容版本的窗口按钮颜色逻辑和 ASAR 索引。这会改变官方资源校验值，更新或修复安装可能覆盖它。
-- `run.pyw` 是手动启动入口，只在运行期间同步壁纸。没有安装器、开机启动项、计划任务或后台更新器。
+- `run.pyw` 是手动启动入口，冷启动前检查并重新应用兼容的界面补丁，只在运行期间同步壁纸。渲染窗口的任务栏检查独立运行。没有安装器、开机启动项、计划任务或后台更新器。
 
 ### 使用限制
 

@@ -1,4 +1,4 @@
-"""Manual Windows launcher. No installation, patching or scheduled tasks."""
+"""Manual Windows launcher. Check compatible assets before a cold start."""
 import json
 import msvcrt
 import shutil
@@ -11,6 +11,22 @@ from pathlib import Path
 import psutil
 
 root = Path(__file__).resolve().parent
+
+
+def check_assets(node, app):
+    if any(p.info["exe"] and Path(p.info["exe"]).name.lower() == "orca.exe"
+           and Path(p.info["exe"]).resolve() == app
+           for p in psutil.process_iter(["exe"], ad_value=None)):
+        return
+    with (root / "startup-patch.log").open("wb") as log:
+        result = subprocess.run([node, str(root / "sidebar-wallpaper.mjs"), "--startup"],
+                                cwd=root, stdout=log, stderr=subprocess.STDOUT,
+                                creationflags=subprocess.CREATE_NO_WINDOW)
+    if result.returncode:
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(
+            None, "壁纸补丁未完全生效。请检查 startup-patch.log。关闭此提示后将继续启动 Orca。",
+            "Wallpaper Engine for Orca", 0x30)
 
 
 def main():
@@ -27,6 +43,7 @@ def main():
             # Only raise the existing Orca window.
             subprocess.Popen([str(app)], cwd=app.parent)
             return
+        check_assets(node, app)
         if (root / "live-request.json").exists():
             subprocess.Popen([sys.executable, str(root / "live.py")], cwd=root,
                              creationflags=subprocess.CREATE_NO_WINDOW)

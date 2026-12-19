@@ -10,7 +10,7 @@
 
 ~~~powershell
 Set-Location $HOME
-git clone --branch v1.0.2 https://github.com/447662/orca-wallpaper.git orca-wallpaper
+git clone --branch v1.0.3 https://github.com/447662/orca-wallpaper.git orca-wallpaper
 Set-Location orca-wallpaper
 ~~~
 
@@ -109,16 +109,17 @@ node sidebar-wallpaper.mjs --check
 Start-Process -FilePath "$PWD\.venv\Scripts\pythonw.exe" -ArgumentList ('"' + "$PWD\run.pyw" + '"') -WorkingDirectory "$PWD"
 ```
 
-以后手动使用这个入口。可另建快捷方式，目标为仓库 .venv 下 Scripts 里的 pythonw.exe，参数是加双引号的 run.pyw 完整路径，起始位置是仓库目录。保留原快捷方式。直接打开 Orca.exe 不会启动轮换循环。
+以后手动使用这个入口。建议将桌面和开始菜单中的壁纸启动快捷方式都指向它。可另建快捷方式，目标为仓库 .venv 下 Scripts 里的 pythonw.exe，参数是加双引号的 run.pyw 完整路径，起始位置是仓库目录。保留原快捷方式。直接打开 Orca.exe 不会启动轮换循环。
 
 - 检查 live-status.json，时间应更新，clients 至少为 1，动态壁纸的 frames 持续增长。确认画面在动，不能只看插件提示。
 - 切换一张视频和一张场景，在窄窗、宽窗、最大化下核对标题栏、右侧灰边、窗口按钮和滚动条。检查任务栏无额外渲染窗口。
 - 调整颜色，折叠和展开设置。图标、阴影、原生文字和部分玻璃参数需退出后重做第 4 步。等待旧渲染进程和启动器退出，再从上述入口重开，确认仍能播放。
+- 场景和网页的专用窗口由 taskbar_guard.py 在独立线程中检查。只处理名称、窗口类和程序路径都匹配的渲染窗口。若出现额外图标，请核对 taskbar-error.log、渲染进程响应和第三方程序坞。窗口刚创建时图标可能短暂出现。
 - 出错先查 startup-errors.log、last-tick.log、live-error.log、capture-size.json 和插件状态。若只有静态首帧，核实端口、主题和补丁版本。不要公开含路径的日志、画面或 stream-id。
 
 ## 6. 更新与卸载
 
-升级 Orca 前先回退程序资源。升级后核实安装目录和 machine.json，针对新版本重做第 4、5 步。不要跨版本恢复旧 ASAR。更新插件前保留旧版和本地配置。如果脚本无法识别新版，保留原生界面等待适配。
+升级 Orca 前先回退程序资源。升级后核实安装目录和 machine.json，完全退出后通过 run.pyw 启动。它会按当前版本备份、校验并重用兼容补丁。若更新器直接拉起 Orca 或重写快捷方式，请退出后改用上述入口。检查 startup-patch.log 及第 4、5 步的验收项。卸载回退后请使用原生入口，避免再次应用补丁。不要跨版本恢复旧 ASAR。更新插件前保留旧版和本地配置。如果脚本无法识别新版，保留原生界面等待适配。
 
 卸载时先在 Orca 中切回原主题，再按本机 CLI 的帮助卸载两个开发路径。
 

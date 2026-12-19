@@ -11,6 +11,7 @@ lock.seek(0)
 msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
 import win32gui as gui,win32process,psutil
 ctypes.windll.user32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))
+from taskbar_guard import watch
 import cv2
 from windows_capture import WindowsCapture
 cv2.setNumThreads(2)
@@ -46,18 +47,6 @@ def window(exe):
  h=gui.FindWindow('WPEOverlappedWallpaper',name)
  if h and Path(psutil.Process(win32process.GetWindowThreadProcessId(h)[1]).exe())==exe:return h
  return 0
-
-def quiet_window(h):
- # Only called for the verified Wallpaper Engine pop-out, never its settings UI.
- style=gui.GetWindowLong(h,-20)
- target=(style | 0x80) & ~0x40000  # WS_EX_TOOLWINDOW, no WS_EX_APPWINDOW
- if target==style:return
- gui.ShowWindow(h,0)
- try:
-  gui.SetWindowLong(h,-20,target)
-  gui.SetWindowPos(h,0,0,0,0,0,0x37) # frame changed, no activation/move/resize
- finally:
-  gui.ShowWindow(h,4) # SW_SHOWNOACTIVATE
 
 def client_box(h,w,hgt):
  # WGC can report either the visible DWM bounds or the full window.
@@ -160,6 +149,7 @@ def run():
  server.socket.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
  server.server_bind();server.server_activate()
  threading.Thread(target=server.serve_forever,daemon=True).start()
+ threading.Thread(target=watch,daemon=True).start()
  current=None;control=None;h=0;exe=None;missing=0
  try:
   while True:
@@ -192,14 +182,15 @@ def run():
       control=Media(source)
      else:
       subprocess.Popen([str(exe),'-control','openWallpaper','-file',str(source),'-playInWindow',name,'-width',str(width),'-height',str(height),'-x','25000','-y','25000'],creationflags=subprocess.CREATE_NO_WINDOW)
-      until=time.monotonic()+1.3
-      while time.monotonic()<until:
-       pop=window(exe)
-       if pop:quiet_window(pop)
-       time.sleep(.02)
-      h=window(exe)
-      if not h:raise RuntimeError('no wallpaper popout')
-      quiet_window(h)
+      until=time.monotonic()+8
+      while True:
+       h=window(exe)
+       if h and gui.IsWindowVisible(h) and not ctypes.windll.user32.IsHungAppWindow(h):
+        if gui.GetWindowLong(h,-20)&0x40080==0x80:break
+        if time.monotonic()>=until:break
+       if time.monotonic()>=until:raise RuntimeError('no responsive wallpaper popout')
+       time.sleep(.05)
+      time.sleep(.25)
       control=capture(h,width,height)
      for i in range(65):
       time.sleep(.1)
@@ -208,7 +199,6 @@ def run():
      if control and not json.loads(req['key'])[-1]:control.stop();control=None
      save('live-frame.jpg',frame)
      current=req['key']
-    if h and window(exe)==h:quiet_window(h)
     save('live-status.json',json.dumps(dict(key=current,frames=seq,clients=clients,pid=os.getpid(),time=time.time())).encode())
    except Exception:
     Path('live-error.log').write_text(traceback.format_exc(),encoding='utf8')

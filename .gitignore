@@ -5,6 +5,7 @@
 !/INSTALL.md
 !/requirements.txt
 !/live.py
+!/taskbar_guard.py
 !/run.pyw
 !/sync.mjs
 !/settings.mjs

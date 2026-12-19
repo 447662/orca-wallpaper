@@ -49,7 +49,7 @@ for(const variant of ['original','renamed','unsupported']) test('patch, integrit
     const hash=createHash('sha256').update(text).digest('hex');
     files[file]={size:Buffer.byteLength(text),unpacked:true,integrity:{algorithm:'SHA256',hash,blocks:[hash]}};
   }
-  const pkg=Buffer.from(JSON.stringify({name:'orca',version:'1.4.309'}));
+  const pkg=Buffer.from(JSON.stringify({name:'orca',version:variant==='renamed'?'1.4.999':'1.4.309'}));
   const header=Buffer.from(JSON.stringify({files:{'package.json':{offset:'0',size:pkg.length},out:{files:{renderer:{files:{assets:{files}}}}}}}));
   const prefix=Buffer.alloc(16);
   prefix.writeUInt32LE(header.length+8,4);
@@ -58,7 +58,8 @@ for(const variant of ['original','renamed','unsupported']) test('patch, integrit
   const raw=Buffer.concat([prefix,header,pkg]);
   fs.writeFileSync(archive,raw);
   const run=(...args)=>execFileSync(process.execPath,['sidebar-wallpaper.mjs',...args],{cwd:dir,encoding:'utf8',stdio:'pipe'});
-  run();
+  if(variant==='unsupported')assert.throws(()=>run('--startup'),e=>e.status===3);
+  else assert.match(run('--startup'),/changed: true/);
   const css=fs.readFileSync(path.join(assets,name),'utf8');
   assert.ok(css.includes(route) && !css.includes('__STREAM_ID__'));
   assert.ok(css.includes('"-pa37-"]{--orca-wallpaper-preview-alpha:37%}'));
@@ -86,7 +87,7 @@ for(const variant of ['original','renamed','unsupported']) test('patch, integrit
     assert.ok(module.includes((variant==='renamed'?'z':'i')+'.color="#00000000"'));
     new Function(module);
   }
-  run();
+  if(variant!=='unsupported')assert.match(run('--startup'),/changed: false/);
   assert.match(run('--check'),/archiveNeedsWrite: false/);
   run('--restore');
   assert.deepEqual(fs.readFileSync(archive),raw);

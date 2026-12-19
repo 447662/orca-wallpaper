@@ -10,6 +10,7 @@ const app=fs.realpathSync(machine.orcaDir);
 const assets = path.join(app,'resources/app.asar.unpacked/out/renderer/assets');
 const archive = path.join(app,'resources/app.asar');
 const packageBytes = fs.readFileSync(archive);
+const originalArchive = Buffer.from(packageBytes);
 const headerLength = packageBytes.readUInt32LE(12);
 const header = JSON.parse(packageBytes.subarray(16, 16 + headerLength));
 
@@ -149,11 +150,24 @@ if (process.argv.includes('--check')) { console.log({version,cssName,archiveNeed
   previewRulesInstalled:hasPreviewRules(current),
   previewTransparency:100-settings.filePreviewAlpha,previewBlur:settings.filePreviewBlur,
   captionStatus,captionChange:!!caption,match:current.equals(desired) && !caption && captionStatus!=='unsupported'});process.exit(0); }
+let archiveWritten=false;
 if (!current.equals(desired)) replace(css, desired);
 try {
   if(caption)replace(caption.file,caption.after);
-  if (archiveNeedsWrite) replace(archive, packageBytes);
+  if (archiveNeedsWrite) { replace(archive, packageBytes); archiveWritten=true; }
+  if (process.argv.includes('--startup')) {
+    const disk=fs.readFileSync(archive);
+    const entries=JSON.parse(disk.subarray(16,16+disk.readUInt32LE(12))).files.out.files.renderer.files.assets.files;
+    for(const [file,expected] of [[css,desired],...(caption?[[caption.file,caption.after]]:[])]) {
+      const bytes=fs.readFileSync(file), meta=entries[path.basename(file)];
+      if(!bytes.equals(expected)||meta.size!==bytes.length||meta.integrity.hash!==sha(bytes))
+        throw Error('Startup asset verification failed');
+    }
+    console.log({version,cssName,changed:archiveNeedsWrite,preview:hasPreviewRules(desired)});
+    if(captionStatus==='unsupported')process.exitCode=3;
+  }
 } catch (error) {
+  if(archiveWritten)replace(archive,originalArchive);
   if(caption)replace(caption.file,caption.before);
   if (!current.equals(desired)) replace(css, current);
   throw error;
