@@ -25,7 +25,7 @@ const store=path.join(directory,'builds',version,cssName);
 fs.mkdirSync(store,{recursive:true});
 const backup=path.join(store,'original.css');
 
-const { readSettings } = await import('./settings.mjs');
+const { readSettings, surfaces } = await import('./settings.mjs');
 const settings = readSettings();
 let overlayText = fs.readFileSync(path.join(directory, 'sidebar-wallpaper.css'), 'utf8');
 overlayText=overlayText.replace(/--orca-wallpaper-titlebar-blur: [\d.]+px;/, '--orca-wallpaper-titlebar-blur: '+settings.titlebarBlur+'px;')
@@ -36,7 +36,6 @@ overlayText=overlayText.replace('__STREAM_ID__',route);
 const glass={
   'glass-tint':settings.glassTint,'glass-border':settings.glassBorder*100+'%',
   'glass-blur':settings.glassBlur+'px',scrim:settings.scrim,
-  'settings-alpha':settings.settingsAlpha+'%','settings-blur':settings.settingsBlur+'px',
   'hover-alpha':settings.hoverCardAlpha+'%','hover-blur':settings.hoverCardBlur+'px',
 };
 for(const [key,value] of Object.entries(glass)){
@@ -51,6 +50,14 @@ if (/__[A-Z0-9_]+__/.test(overlayText)) throw new Error('Unresolved wallpaper te
 for (const [key,prop,max,unit,end] of [['pa','alpha',100,'%','-'],['pb','blur',60,'px','.jpg']]) {
   for(let n=0;n<=max;n++) overlayText+=`\n:root[data-theme-background][style*="local.wallpaper-engine-sync/preview-"][style*="-${key}${n}${end}"]{--orca-wallpaper-preview-${prop}:${n}${unit}}`;
 }
+overlayText+='\n:root[data-theme-background][style*="local.wallpaper-engine-sync/preview-"]{';
+for (const [name, code] of Object.entries(surfaces)) {
+  for (const [suffix, prop, max, unit] of [['a','alpha',100,'%'],['b','blur',60,'px']]) {
+    for (let n=0; n<=max; n++)
+      overlayText+=`&[style*="-${code}${suffix}${n}-"]{--wp-${name}-${prop}:${n}${unit}}`;
+  }
+}
+overlayText+='}';
 // A stale companion stylesheet can otherwise match its own outdated patch.
 const previewRules = [
   '[data-tab-group-body-id]:has(.bg-editor-surface, [data-editor-actions-trigger])',

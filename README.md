@@ -2,7 +2,7 @@
 
 ![Wallpaper Engine for Orca 封面插画](cover.jpg)
 
-**Windows · v1.0.5 · [MIT](LICENSE)**
+**Windows · v1.0.6 · [MIT](LICENSE)**
 
 **市场安装只提供设置面板。** 请按[市场版配套说明](INSTALL.md)手动安装主题、本地渲染服务及界面补丁。需要 Steam Wallpaper Engine、Python、Node.js 和 FFmpeg。面板使用当前用户权限访问本地文件和启动程序。界面补丁会修改 Orca 安装资源，请先备份。项目不附带工坊壁纸。
 

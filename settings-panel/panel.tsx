@@ -262,20 +262,33 @@ export default function Panel() {
               }))}>恢复透明预览</Button>
               <Text muted size="sm">透明度 100% 且模糊为 0 时直接显示壁纸。点击应用设置后生效，不改变图片本身。</Text>
             </Section>
+            <Section title="设置页面与欢迎页">
+              <Toggle state={s} field="glassSettingsCardsClear" label="设置卡片完全透明" />
+              <Toggle state={s} field="glassSettingsWindowClear" label="设置窗口完全透明" />
+              <Text muted size="sm">设置窗口完全透明时忽略设置页滑块。取消勾选后可单独调整。100% 透明且模糊为 0 时直接显示壁纸。</Text>
+              <Slider label="设置页透明度（%）" value={100 - (s.settingsAlpha ?? 0)} min={0} max={100} showValue onChange={(value) => edit('settingsAlpha', 100 - value)} />
+              <Slider label="设置页模糊（像素）" value={s.settingsBlur ?? 0} min={0} max={60} showValue onChange={(value) => edit('settingsBlur', value)} />
+              <Slider label="欢迎页透明度（%）" value={100 - (s.landingAlpha ?? 0)} min={0} max={100} showValue onChange={(value) => edit('landingAlpha', 100 - value)} />
+              <Slider label="欢迎页模糊（像素）" value={s.landingBlur ?? 0} min={0} max={60} showValue onChange={(value) => edit('landingBlur', value)} />
+            </Section>
+            <Section title="消息与按钮">
+              <Slider label="已发送消息透明度（%）" value={100 - (s.bubbleAlpha ?? 18)} min={0} max={100} showValue onChange={(value) => edit('bubbleAlpha', 100 - value)} />
+              <Slider label="已发送消息模糊（像素）" value={s.bubbleBlur ?? 3} min={0} max={60} showValue onChange={(value) => edit('bubbleBlur', value)} />
+              <Slider label="项目加号透明度（%）" value={100 - (s.projectAlpha ?? 0)} min={0} max={100} showValue onChange={(value) => edit('projectAlpha', 100 - value)} />
+              <Slider label="项目加号模糊（像素）" value={s.projectBlur ?? 0} min={0} max={60} showValue onChange={(value) => edit('projectBlur', value)} />
+              <Slider label="右上角窗格按钮透明度（%）" value={100 - (s.paneAlpha ?? 0)} min={0} max={100} showValue onChange={(value) => edit('paneAlpha', 100 - value)} />
+              <Slider label="右上角窗格按钮模糊（像素）" value={s.paneBlur ?? 0} min={0} max={60} showValue onChange={(value) => edit('paneBlur', value)} />
+            </Section>
             <Section title="界面分区玻璃">
               <SliderField state={s} field="sidebarAlpha" label="左侧栏透明度（%）" />
               <SliderField state={s} field="sidebarPanelAlpha" label="左侧栏内层面板透明度（%）" />
               <SliderField state={s} field="sidebarBlur" label="左侧栏模糊（像素）" min={0} max={60} />
               <SliderField state={s} field="rightSidebarAlpha" label="右侧栏透明度（%）" />
               <SliderField state={s} field="rightSidebarBlur" label="右侧栏模糊（像素）" min={0} max={60} />
-              <SliderField state={s} field="settingsAlpha" label="设置页面透明度（%）" />
-              <SliderField state={s} field="settingsBlur" label="设置页面模糊（像素）" min={0} max={60} />
               <SliderField state={s} field="titlebarAlpha" label="标签栏透明度（%）" />
               <SliderField state={s} field="titlebarBlur" label="标签栏模糊（像素）" min={0} max={60} />
               <SliderField state={s} field="hoverCardAlpha" label="悬浮卡片透明度（%）" />
               <SliderField state={s} field="hoverCardBlur" label="悬浮卡片模糊（像素）" min={0} max={60} />
-              <Toggle state={s} field="glassSettingsCardsClear" label="设置卡片完全透明" />
-              <Toggle state={s} field="glassSettingsWindowClear" label="设置窗口完全透明" />
             </Section>
             <Section title="强调色">
               <ColorField label="界面强调色" value={s.accent} onChange={(value) => edit('accent', value)} />

@@ -19,12 +19,30 @@ export const defaults = Object.freeze({
   rightTextFollowPrimary: true, rightTextColor: '#FFFFFF', inputTextFollowPrimary: true, inputTextColor: '#FFFFFF',
   iconFollowPrimary: true, iconColor: '#FFFFFF', textShadow: true, shadowColor: '#000000',
   shadowStrength: 60, shadowBlur: 3, autoTextContrast: false,
-  rightSidebarAlpha: 0, rightSidebarBlur: 0, settingsAlpha: 0, settingsBlur: 60,
+  rightSidebarAlpha: 0, rightSidebarBlur: 0, settingsAlpha: 0, settingsBlur: 0,
+  landingAlpha: 0, landingBlur: 0, bubbleAlpha: 18, bubbleBlur: 3,
+  projectAlpha: 0, projectBlur: 0, paneAlpha: 0, paneBlur: 0,
   titlebarAlpha: 0, titlebarBlur: 0, filePreviewAlpha: 0, filePreviewBlur: 0, hoverCardAlpha: 61, hoverCardBlur: 16,
   glassSettingsCardsClear: false, glassSettingsWindowClear: false,
   transition: 'cut', transitionSpeed: 'normal', videoVolume: 0, videoAudio: false,
   typeFilter: ['video', 'web', 'image', 'scene'], ratingFilter: ['everyone', 'pg13', 'mature', 'unrated'], orientation: 'all', hiddenIds: [],
 });
+
+// Short, bounded theme image markers for live per-surface controls.
+export const surfaces = { settings:'sw', landing:'ld', bubble:'bu', project:'pj', pane:'pn' };
+function surfaceMarkers(settings) {
+  const parts = [];
+  for (const [name, code] of Object.entries(surfaces)) {
+    for (const suffix of ['Alpha','Blur']) {
+      const key = name + suffix;
+      const value = name === 'settings' && settings.glassSettingsWindowClear ? 0 : settings[key];
+      if (Number.isInteger(value) && value !== defaults[key])
+        parts.push(code + (suffix === 'Alpha' ? 'a' : 'b') + value + '-');
+    }
+  }
+  if (settings.glassSettingsCardsClear) parts.push('cc1-');
+  return parts.join('');
+}
 
 export function normalizeSettings(value = {}) {
   const percentage = (key) => Number.isInteger(value[key]) && value[key] >= 0 && value[key] <= 100 ? value[key] : defaults[key];
@@ -72,7 +90,9 @@ export function normalizeSettings(value = {}) {
     glassBorder: typeof value.glassBorder === 'number' && value.glassBorder >= 0 && value.glassBorder <= 1 ? value.glassBorder : defaults.glassBorder,
     sidebarAlpha: integer('sidebarAlpha', 0, 100), sidebarPanelAlpha: integer('sidebarPanelAlpha', 0, 100), sidebarBlur: integer('sidebarBlur', 0, 60),
     rightSidebarAlpha: integer('rightSidebarAlpha', 0, 100), rightSidebarBlur: integer('rightSidebarBlur', 0, 60),
-    settingsAlpha: integer('settingsAlpha', 0, 100), settingsBlur: integer('settingsBlur', 0, 60),
+    ...Object.fromEntries(Object.keys(surfaces).flatMap(name => [
+      [name+'Alpha', percentage(name+'Alpha')], [name+'Blur', integer(name+'Blur', 0, 60)]
+    ])),
     titlebarAlpha: integer('titlebarAlpha', 0, 100), titlebarBlur: integer('titlebarBlur', 0, 60),
     filePreviewAlpha: integer('filePreviewAlpha', 0, 100), filePreviewBlur: integer('filePreviewBlur', 0, 60),
     hoverCardAlpha: integer('hoverCardAlpha', 0, 100), hoverCardBlur: integer('hoverCardBlur', 0, 60),
@@ -130,15 +150,16 @@ function isBright(image) {
 export function updateTheme(state, settings = readSettings()) {
   if (!state) return;
   let image = `wallpaper-${state.slot}.jpg`;
-  // Use the existing theme image URL to carry two bounded values without
+  // Use the existing theme image URL to carry bounded values without
   // unsupported theme tokens or extra precision in the packed opacity.
   const folder = path.join(root,'theme');
   const source = path.join(folder,image);
   const marker = path.join(root,'preview-cache.json');
   let previous;
   if (fs.existsSync(marker)) previous = JSON.parse(fs.readFileSync(marker,'utf8')).image;
-  if (fs.existsSync(source) && (settings.filePreviewAlpha || settings.filePreviewBlur)) {
-    image = `preview-${state.slot}-pa${settings.filePreviewAlpha}-pb${settings.filePreviewBlur}.jpg`;
+  const markers = surfaceMarkers(settings);
+  if (fs.existsSync(source) && (markers || settings.filePreviewAlpha || settings.filePreviewBlur)) {
+    image = `preview-${state.slot}-${markers}pa${settings.filePreviewAlpha}-pb${settings.filePreviewBlur}.jpg`;
     const dest = path.join(folder,image);
     const before = fs.statSync(source);
     if (!fs.existsSync(dest) || fs.statSync(dest).ino !== before.ino) {
@@ -177,7 +198,7 @@ export function updateTheme(state, settings = readSettings()) {
   }
   if (previous !== image) {
     writeJson(marker,{image});
-    if (/^preview-[01]-pa[0-9]{1,3}-pb[0-9]{1,2}\.jpg$/.test(previous))
+    if (/^preview-[01]-(?:(?:sw|ld|bu|pj|pn)[ab][0-9]{1,3}-){0,10}(?:cc1-)?pa[0-9]{1,3}-pb[0-9]{1,2}\.jpg$/.test(previous))
       fs.rmSync(path.join(folder,previous),{force:true});
   }
 }

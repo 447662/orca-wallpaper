@@ -32,6 +32,17 @@ for(const variant of ['original','renamed','unsupported']) test('patch, integrit
   assert.equal(fs.readFileSync(path.join(dir,'theme',alias),'utf8'),'test image');
   settings.updateTheme({slot:0,live:true});
   assert.ok(!fs.existsSync(path.join(dir,'theme',alias)) && fs.existsSync(original));
+  const custom = settings.normalizeSettings({settingsAlpha:20,settingsBlur:4,landingAlpha:45,
+    bubbleAlpha:0,bubbleBlur:0,projectBlur:5,paneAlpha:60,glassSettingsCardsClear:true});
+  const imageName = () => JSON.parse(fs.readFileSync(path.join(dir,'theme','light.json'))).background.path;
+  settings.updateTheme({slot:0,live:true},custom);
+  assert.equal(imageName(),'preview-0-swa20-swb4-lda45-bua0-bub0-pjb5-pna60-cc1-pa0-pb0.jpg');
+  settings.updateTheme({slot:0,live:true},{...custom,glassSettingsWindowClear:true});
+  assert.ok(!imageName().includes('-sw'));
+  settings.updateTheme({slot:0,live:true});
+  assert.equal(imageName(),'wallpaper-0.jpg');
+  assert.equal(settings.normalizeSettings({bubbleAlpha:101}).bubbleAlpha,18);
+
   fs.writeFileSync(path.join(dir,'machine.json'),JSON.stringify({orcaDir:app}));
   fs.writeFileSync(path.join(app,'Orca.exe'),'');
   const route=randomBytes(24).toString('hex');
