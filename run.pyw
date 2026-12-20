@@ -8,25 +8,9 @@ import time
 import traceback
 from pathlib import Path
 
-import psutil
+from update_guard import check_assets, running
 
 root = Path(__file__).resolve().parent
-
-
-def check_assets(node, app):
-    if any(p.info["exe"] and Path(p.info["exe"]).name.lower() == "orca.exe"
-           and Path(p.info["exe"]).resolve() == app
-           for p in psutil.process_iter(["exe"], ad_value=None)):
-        return
-    with (root / "startup-patch.log").open("wb") as log:
-        result = subprocess.run([node, str(root / "sidebar-wallpaper.mjs"), "--startup"],
-                                cwd=root, stdout=log, stderr=subprocess.STDOUT,
-                                creationflags=subprocess.CREATE_NO_WINDOW)
-    if result.returncode:
-        import ctypes
-        ctypes.windll.user32.MessageBoxW(
-            None, "壁纸补丁未完全生效。请检查 startup-patch.log。关闭此提示后将继续启动 Orca。",
-            "Wallpaper Engine for Orca", 0x30)
 
 
 def main():
@@ -35,6 +19,9 @@ def main():
     node = shutil.which("node.exe")
     if not node or not (root / "stream-id").exists():
         raise RuntimeError("Complete INSTALL.md first")
+    if "--guard" in sys.argv:
+        check_assets(node, app, scheduled=True, links="--repair-links" in sys.argv)
+        return
     with (root / "run.lock").open("a+b") as lock:
         lock.seek(0)
         try:
@@ -52,9 +39,7 @@ def main():
         missing = 0
         while missing < 5:
             time.sleep(2)
-            if not any(p.info["exe"] and Path(p.info["exe"]).name.lower() == "orca.exe"
-                       and Path(p.info["exe"]).resolve() == app
-                       for p in psutil.process_iter(["exe"], ad_value=None)):
+            if not running(app):
                 missing += 1
                 continue
             missing = 0

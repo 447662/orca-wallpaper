@@ -25,3 +25,5 @@
 !/market.mjs
 !/runtime.mjs
 !/cover.jpg
+!/update_guard.py
+!/tests/test_guard.py

@@ -10,7 +10,7 @@
 
 ~~~powershell
 Set-Location $HOME
-git clone --branch v1.0.4 https://github.com/447662/orca-wallpaper.git orca-wallpaper
+git clone --branch v1.0.5 https://github.com/447662/orca-wallpaper.git orca-wallpaper
 Set-Location orca-wallpaper
 ~~~
 
@@ -117,7 +117,19 @@ Start-Process -FilePath "$PWD\.venv\Scripts\pythonw.exe" -ArgumentList ('"' + "$
 - 场景和网页的专用窗口由 taskbar_guard.py 在独立线程中检查。只处理名称、窗口类和程序路径都匹配的渲染窗口。若出现额外图标，请核对 taskbar-error.log、渲染进程响应和第三方程序坞。窗口刚创建时图标可能短暂出现。
 - 出错先查 startup-errors.log、last-tick.log、live-error.log、capture-size.json 和插件状态。若只有静态首帧，核实端口、主题和补丁版本。不要公开含路径的日志、画面或 stream-id。
 
+### 可选的更新检查（Windows）
+
+默认仅在从 run.pyw 启动时检查。若希望更新器直接重开 Orca 后也能发现样式丢失，先完成一次正常启动。经用户同意后，在任务计划程序中手动创建当前用户的「Orca 壁纸更新检查」任务。仅在登录时运行，使用普通权限，每分钟重复一次、无限期，已有实例运行时不启动新实例。
+
+- 程序选择仓库内 .venv 下 Scripts 里的 pythonw.exe，起始目录为仓库根目录。
+- 参数填写用双引号括起的 run.pyw 完整路径，后接空格和 `--guard`。它只执行一次检查，不启动 Orca，不提供轮换。
+- 如需自动修复快捷方式，先备份桌面和开始菜单的 Orca.lnk，另行征得用户同意后再追加 `--repair-links`。只重定向这两个位置中指向已配置 Orca.exe 且无参数的同名快捷方式。自定义参数和其他安装位置保持原样。
+- 更新后连续两次观察到相同的新资源才进行后台处理。运行中只提示一次，保存工作并从「文件 → 退出」退出后可等待下次检查，或直接从壁纸入口重开。后台不会关闭或重启程序。轮换仍需用 run.pyw 正常启动。
+- update-status.json 中 settling 表示等待文件稳定，pending 表示等待退出，verified 表示补丁验证通过，failed 表示失败。失败后检查 startup-patch.log 和任务结果。若程序迁移，请先核对 machine.json。新版本若改变资源结构，可能仍需适配。
+
 ## 6. 更新与卸载
+
+手动回退、卸载或计划升级前，先禁用上述可选任务，等待正在执行的检查结束，避免重新打补丁。启用过快捷方式修复时还需恢复备份的快捷方式。完成升级并验证后可重新启用任务。
 
 升级 Orca 前先回退程序资源。升级后核实安装目录和 machine.json，完全退出后通过 run.pyw 启动。它会按当前版本备份、校验并重用兼容补丁。若更新器直接拉起 Orca 或重写快捷方式，请退出后改用上述入口。检查 startup-patch.log 及第 4、5 步的验收项。卸载回退后请使用原生入口，避免再次应用补丁。不要跨版本恢复旧 ASAR。更新插件前保留旧版和本地配置。如果脚本无法识别新版，保留原生界面等待适配。
 
