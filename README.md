@@ -2,7 +2,11 @@
 
 ![Wallpaper Engine for Orca 封面插画](cover.jpg)
 
-**Windows · v1.0.6 · [MIT](LICENSE)**
+**Windows · v1.0.7 · [MIT](LICENSE)**
+
+**v1.0.7** 在「壁纸设置 → 外观 → 终端」调整单窗格和分屏背景的透明度及模糊。默认完全透明。更新面板时请同步更新本地配套文件。
+
+[可选的 DSH 推理翻译](dsh-translation/README.md) 仅适用于匹配的 Windows Orca 1.4.316 构建。单独安装后会将可见的 DSH 推理段落发送至 Microsoft 翻译。壁纸插件不会自动启用它。
 
 **市场安装只提供设置面板。** 请按[市场版配套说明](INSTALL.md)手动安装主题、本地渲染服务及界面补丁。需要 Steam Wallpaper Engine、Python、Node.js 和 FFmpeg。面板使用当前用户权限访问本地文件和启动程序。界面补丁会修改 Orca 安装资源，请先备份。项目不附带工坊壁纸。
 

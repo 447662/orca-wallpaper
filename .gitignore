@@ -27,3 +27,11 @@
 !/cover.jpg
 !/update_guard.py
 !/tests/test_guard.py
+
+!/dsh-translation/
+!/dsh-translation/adapter.inc
+!/dsh-translation/controller.js
+!/dsh-translation/LICENSE-DSH
+!/dsh-translation/patch.cjs
+!/dsh-translation/test.cjs
+!/dsh-translation/README.md

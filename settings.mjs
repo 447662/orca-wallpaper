@@ -21,7 +21,7 @@ export const defaults = Object.freeze({
   shadowStrength: 60, shadowBlur: 3, autoTextContrast: false,
   rightSidebarAlpha: 0, rightSidebarBlur: 0, settingsAlpha: 0, settingsBlur: 0,
   landingAlpha: 0, landingBlur: 0, bubbleAlpha: 18, bubbleBlur: 3,
-  projectAlpha: 0, projectBlur: 0, paneAlpha: 0, paneBlur: 0,
+  projectAlpha: 0, projectBlur: 0, paneAlpha: 0, paneBlur: 0, terminalAlpha: 0, terminalBlur: 0,
   titlebarAlpha: 0, titlebarBlur: 0, filePreviewAlpha: 0, filePreviewBlur: 0, hoverCardAlpha: 61, hoverCardBlur: 16,
   glassSettingsCardsClear: false, glassSettingsWindowClear: false,
   transition: 'cut', transitionSpeed: 'normal', videoVolume: 0, videoAudio: false,
@@ -29,7 +29,7 @@ export const defaults = Object.freeze({
 });
 
 // Short, bounded theme image markers for live per-surface controls.
-export const surfaces = { settings:'sw', landing:'ld', bubble:'bu', project:'pj', pane:'pn' };
+export const surfaces = { settings:'sw', landing:'ld', bubble:'bu', project:'pj', pane:'pn', terminal:'tm' };
 function surfaceMarkers(settings) {
   const parts = [];
   for (const [name, code] of Object.entries(surfaces)) {
@@ -198,7 +198,7 @@ export function updateTheme(state, settings = readSettings()) {
   }
   if (previous !== image) {
     writeJson(marker,{image});
-    if (/^preview-[01]-(?:(?:sw|ld|bu|pj|pn)[ab][0-9]{1,3}-){0,10}(?:cc1-)?pa[0-9]{1,3}-pb[0-9]{1,2}\.jpg$/.test(previous))
+    if (/^preview-[01]-(?:(?:sw|ld|bu|pj|pn|tm)[ab][0-9]{1,3}-){0,12}(?:cc1-)?pa[0-9]{1,3}-pb[0-9]{1,2}\.jpg$/.test(previous))
       fs.rmSync(path.join(folder,previous),{force:true});
   }
 }

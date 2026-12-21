@@ -254,6 +254,12 @@ export default function Panel() {
               <Select label="画面适配" options={fit} value={s.fit} onChange={(value) => edit('fit', value)} />
               <Select label="画面位置" options={position} value={s.position} onChange={(value) => edit('position', value)} />
             </Section>
+            <Section title="终端">
+              <Slider label="终端背景透明度（%）" value={100 - (s.terminalAlpha ?? 0)} min={0} max={100} showValue onChange={(value) => edit('terminalAlpha', 100 - value)} />
+              <Slider label="终端背景模糊（像素）" value={s.terminalBlur ?? 0} min={0} max={60} showValue onChange={(value) => edit('terminalBlur', value)} />
+              <Button variant="outline" onPress={() => update(draft, (state) => ({ ...state, terminalAlpha: 0, terminalBlur: 0 }))}>终端完全透明</Button>
+              <Text muted size="sm">点击应用设置后生效。仅调节终端背景，保留文字和光标。</Text>
+            </Section>
             <Section title="文件与图片预览">
               <Slider label="预览背景透明度（%）" value={100 - s.filePreviewAlpha} min={0} max={100} showValue onChange={(value) => edit('filePreviewAlpha', 100 - value)} />
               <SliderField state={s} field="filePreviewBlur" label="预览背景模糊（像素）" max={60} />

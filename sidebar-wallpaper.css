@@ -1,6 +1,17 @@
 /* Orca Wallpaper Engine sidebar integration */
 :root[data-theme-background][style*="local.wallpaper-engine-sync/"] {
   --orca-clear-caption: 1;
+  /* The terminal canvas is transparent in wallpaper mode. Paint only once,
+     even when Orca moves the pane surface to individual split panes. */
+  @media (forced-colors: none) {
+    & .terminal-pane-root[data-terminal-tab-id]:not([data-terminal-chat-view]) {
+      background: rgb(from var(--orca-pane-surface, var(--background)) r g b / var(--wp-terminal-alpha, 0%)) !important;
+      backdrop-filter: blur(var(--wp-terminal-blur, 0px)) !important;
+      &.has-multiple-panes .pane {
+        background-color: transparent !important;
+      }
+    }
+  }
   & .app-layout[data-landing] [data-workspace-shell-content],
   & .app-layout[data-landing] [data-workspace-shell-content]::before,
   & [data-workspace-shell-content][data-shell-card-settings],

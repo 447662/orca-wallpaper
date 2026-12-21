@@ -33,10 +33,10 @@ for(const variant of ['original','renamed','unsupported']) test('patch, integrit
   settings.updateTheme({slot:0,live:true});
   assert.ok(!fs.existsSync(path.join(dir,'theme',alias)) && fs.existsSync(original));
   const custom = settings.normalizeSettings({settingsAlpha:20,settingsBlur:4,landingAlpha:45,
-    bubbleAlpha:0,bubbleBlur:0,projectBlur:5,paneAlpha:60,glassSettingsCardsClear:true});
+    bubbleAlpha:0,bubbleBlur:0,projectBlur:5,paneAlpha:60,terminalAlpha:31,terminalBlur:8,glassSettingsCardsClear:true});
   const imageName = () => JSON.parse(fs.readFileSync(path.join(dir,'theme','light.json'))).background.path;
   settings.updateTheme({slot:0,live:true},custom);
-  assert.equal(imageName(),'preview-0-swa20-swb4-lda45-bua0-bub0-pjb5-pna60-cc1-pa0-pb0.jpg');
+  assert.equal(imageName(),'preview-0-swa20-swb4-lda45-bua0-bub0-pjb5-pna60-tma31-tmb8-cc1-pa0-pb0.jpg');
   settings.updateTheme({slot:0,live:true},{...custom,glassSettingsWindowClear:true});
   assert.ok(!imageName().includes('-sw'));
   settings.updateTheme({slot:0,live:true});
