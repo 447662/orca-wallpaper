@@ -15,6 +15,7 @@ export const defaults = Object.freeze({
   glassTint: '#67DCE7', glassBlur: 16, scrim: 0, playbackRate: 1, flip: false, pauseOnBlur: false, pauseOnHidden: true, startPaused: false,
   accent: '#4F8CFF', glassBorder: 0.35, sidebarAlpha: 0, sidebarPanelAlpha: 0, sidebarBlur: 0,
   textColor: '#FFFFFF', followTextTheme: false,
+  browserTextColor: '', emulatorTextColor: '', terminalTextColor: '',
   secondaryTextColor: '#E0E0E0', leftTextFollowPrimary: true, leftTextColor: '#FFFFFF',
   rightTextFollowPrimary: true, rightTextColor: '#FFFFFF', inputTextFollowPrimary: true, inputTextColor: '#FFFFFF',
   iconFollowPrimary: true, iconColor: '#FFFFFF', textShadow: true, shadowColor: '#000000',
@@ -22,6 +23,7 @@ export const defaults = Object.freeze({
   rightSidebarAlpha: 0, rightSidebarBlur: 0, settingsAlpha: 0, settingsBlur: 0,
   landingAlpha: 0, landingBlur: 0, bubbleAlpha: 18, bubbleBlur: 3,
   projectAlpha: 0, projectBlur: 0, paneAlpha: 0, paneBlur: 0, terminalAlpha: 0, terminalBlur: 0,
+  browserAlpha: 0, browserBlur: 0, emulatorAlpha: 0, emulatorBlur: 0,
   titlebarAlpha: 0, titlebarBlur: 0, filePreviewAlpha: 0, filePreviewBlur: 0, hoverCardAlpha: 61, hoverCardBlur: 16,
   glassSettingsCardsClear: false, glassSettingsWindowClear: false,
   transition: 'cut', transitionSpeed: 'normal', videoVolume: 0, videoAudio: false,
@@ -29,7 +31,7 @@ export const defaults = Object.freeze({
 });
 
 // Short, bounded theme image markers for live per-surface controls.
-export const surfaces = { settings:'sw', landing:'ld', bubble:'bu', project:'pj', pane:'pn', terminal:'tm' };
+export const surfaces = { settings:'sw', landing:'ld', bubble:'bu', project:'pj', pane:'pn', terminal:'tm', browser:'br', emulator:'em' };
 function surfaceMarkers(settings) {
   const parts = [];
   for (const [name, code] of Object.entries(surfaces)) {
@@ -40,6 +42,12 @@ function surfaceMarkers(settings) {
         parts.push(code + (suffix === 'Alpha' ? 'a' : 'b') + value + '-');
     }
   }
+  // Position letters G through X cannot collide with hex digits.
+  if (!settings.followTextTheme) ['browser','emulator','terminal'].forEach((name,i) => {
+    const color = settings[name+'TextColor'];
+    if (/^#[0-9A-F]{6}$/i.test(color))
+      parts.push([...color.slice(1).toUpperCase()].map((v,j)=>String.fromCharCode(71+i*6+j)+v).join('')+'-');
+  });
   if (settings.glassSettingsCardsClear) parts.push('cc1-');
   return parts.join('');
 }
@@ -79,6 +87,8 @@ export function normalizeSettings(value = {}) {
     brightness: integer('brightness', 40, 160), contrast: integer('contrast', 40, 200),
     saturation: integer('saturation', 0, 200), blur: integer('blur', 0, 60),
     glassTint: color, accent, textColor, followTextTheme: toggle('followTextTheme'),
+    browserTextColor: validColor('browserTextColor'), emulatorTextColor: validColor('emulatorTextColor'),
+    terminalTextColor: validColor('terminalTextColor'),
     secondaryTextColor: validColor('secondaryTextColor'), leftTextFollowPrimary: toggle('leftTextFollowPrimary'),
     leftTextColor: validColor('leftTextColor'), rightTextFollowPrimary: toggle('rightTextFollowPrimary'),
     rightTextColor: validColor('rightTextColor'), inputTextFollowPrimary: toggle('inputTextFollowPrimary'),
@@ -198,7 +208,7 @@ export function updateTheme(state, settings = readSettings()) {
   }
   if (previous !== image) {
     writeJson(marker,{image});
-    if (/^preview-[01]-(?:(?:sw|ld|bu|pj|pn|tm)[ab][0-9]{1,3}-){0,12}(?:cc1-)?pa[0-9]{1,3}-pb[0-9]{1,2}\.jpg$/.test(previous))
+    if (/^preview-[01]-(?:(?:sw|ld|bu|pj|pn|tm|br|em)[ab][0-9]{1,3}-){0,16}(?:(?:[G-X][0-9A-F]){6}-){0,3}(?:cc1-)?pa[0-9]{1,3}-pb[0-9]{1,2}\.jpg$/.test(previous))
       fs.rmSync(path.join(folder,previous),{force:true});
   }
 }

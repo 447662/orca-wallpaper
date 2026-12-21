@@ -91,7 +91,7 @@ async function libraryAction(id, action) {
   finally { set(busy, false) }
 }
 async function save(next = read(draft)) {
-  if (!next.followTextTheme && ['textColor','secondaryTextColor','leftTextColor','rightTextColor','inputTextColor','iconColor','shadowColor'].some(k => !next[k.replace('Color','FollowPrimary')] && !/^#[0-9a-f]{6}$/i.test(next[k]))) {
+  if (!next.followTextTheme && (['browserTextColor','emulatorTextColor','terminalTextColor'].some(k => next[k] && !/^#[0-9a-f]{6}$/i.test(next[k])) || ['textColor','secondaryTextColor','leftTextColor','rightTextColor','inputTextColor','iconColor','shadowColor'].some(k => !next[k.replace('Color','FollowPrimary')] && !/^#[0-9a-f]{6}$/i.test(next[k])))) {
     set(message, '请输入六位颜色，例如 #FFFFFF。分区颜色可留空。')
     return
   }
@@ -240,7 +240,7 @@ export default function Panel() {
               <SliderField state={s} field="shadowStrength" label="阴影强度（%）" />
               <SliderField state={s} field="shadowBlur" label="阴影模糊半径（像素）" max={20} />
               <Toggle state={s} field="autoTextContrast" label="根据壁纸明暗自动调整文字颜色" description="换图时取样，自动选择深色或浅色正文和辅助文字。独立分区颜色保留。" />
-              <Button variant="ghost" disabled={read(busy)} onPress={() => void save({ ...read(original), followTextTheme: true, autoTextContrast: false, textShadow: false, leftTextFollowPrimary: true, rightTextFollowPrimary: true, inputTextFollowPrimary: true, iconFollowPrimary: true })}>恢复 Orca 原生文字颜色</Button>
+              <Button variant="ghost" disabled={read(busy)} onPress={() => void save({ ...read(original), followTextTheme: true, browserTextColor: '', emulatorTextColor: '', terminalTextColor: '', autoTextContrast: false, textShadow: false, leftTextFollowPrimary: true, rightTextFollowPrimary: true, inputTextFollowPrimary: true, iconFollowPrimary: true })}>恢复 Orca 原生文字颜色</Button>
               <Text muted size="sm">{s.followTextTheme ? '当前使用原生文字。编辑颜色即可重新自定义。' : '文字颜色点击应用后更新。图标、阴影和原生配色需退出后重新应用样式补丁。'}</Text>
             </Section>
             <Section title="画面和磨砂玻璃">
@@ -255,10 +255,25 @@ export default function Panel() {
               <Select label="画面位置" options={position} value={s.position} onChange={(value) => edit('position', value)} />
             </Section>
             <Section title="终端">
+              <ColorField label="终端文字颜色（留空跟随主要文字）" placeholder={s.textColor} value={s.terminalTextColor || ''} onChange={(value) => update(draft, (x) => ({ ...x, followTextTheme: false, terminalTextColor: value }))} />
               <Slider label="终端背景透明度（%）" value={100 - (s.terminalAlpha ?? 0)} min={0} max={100} showValue onChange={(value) => edit('terminalAlpha', 100 - value)} />
               <Slider label="终端背景模糊（像素）" value={s.terminalBlur ?? 0} min={0} max={60} showValue onChange={(value) => edit('terminalBlur', value)} />
               <Button variant="outline" onPress={() => update(draft, (state) => ({ ...state, terminalAlpha: 0, terminalBlur: 0 }))}>终端完全透明</Button>
               <Text muted size="sm">点击应用设置后生效。仅调节终端背景，保留文字和光标。</Text>
+            </Section>
+            <Section title="浏览器">
+              <ColorField label="浏览器文字颜色（留空跟随主要文字）" placeholder={s.textColor} value={s.browserTextColor || ''} onChange={(value) => update(draft, (x) => ({ ...x, followTextTheme: false, browserTextColor: value }))} />
+              <Slider label="浏览器背景透明度（%）" value={100 - (s.browserAlpha ?? 0)} min={0} max={100} showValue onChange={(value) => edit('browserAlpha', 100 - value)} />
+              <Slider label="浏览器背景模糊（像素）" value={s.browserBlur ?? 0} min={0} max={60} showValue onChange={(value) => edit('browserBlur', value)} />
+              <Button variant="outline" onPress={() => update(draft, (state) => ({ ...state, browserAlpha: 0, browserBlur: 0 }))}>浏览器完全透明</Button>
+              <Text muted size="sm">调节工具栏和新标签页背景，不改变网页内容。点击应用设置后生效。</Text>
+            </Section>
+            <Section title="手机模拟器">
+              <ColorField label="手机模拟器文字颜色（留空跟随主要文字）" placeholder={s.textColor} value={s.emulatorTextColor || ''} onChange={(value) => update(draft, (x) => ({ ...x, followTextTheme: false, emulatorTextColor: value }))} />
+              <Slider label="手机模拟器背景透明度（%）" value={100 - (s.emulatorAlpha ?? 0)} min={0} max={100} showValue onChange={(value) => edit('emulatorAlpha', 100 - value)} />
+              <Slider label="手机模拟器背景模糊（像素）" value={s.emulatorBlur ?? 0} min={0} max={60} showValue onChange={(value) => edit('emulatorBlur', value)} />
+              <Button variant="outline" onPress={() => update(draft, (state) => ({ ...state, emulatorAlpha: 0, emulatorBlur: 0 }))}>手机模拟器完全透明</Button>
+              <Text muted size="sm">调节模拟器背景和未连接时的占位屏，不改变设备画面。点击应用设置后生效。</Text>
             </Section>
             <Section title="文件与图片预览">
               <Slider label="预览背景透明度（%）" value={100 - s.filePreviewAlpha} min={0} max={100} showValue onChange={(value) => edit('filePreviewAlpha', 100 - value)} />

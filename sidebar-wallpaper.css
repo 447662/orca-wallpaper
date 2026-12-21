@@ -1,6 +1,48 @@
 /* Orca Wallpaper Engine sidebar integration */
 :root[data-theme-background][style*="local.wallpaper-engine-sync/"] {
   --orca-clear-caption: 1;
+  @media (forced-colors: none) {
+    /* Overlays sit above separate tab bodies. Only the focused split gets
+       a tour marker, so its unfocused sibling can be completely empty. */
+    & [data-tab-group-body-id]:has(> :is([data-active-content-type="browser"], [data-active-content-type="simulator"])),
+    & body:has([data-browser-overlay-tab-id], .orca-emulator-overlay-slot) [data-tab-group-body-id]:empty {
+      background: transparent !important;
+    }
+    /* Paint a single backdrop behind each pane, never fade a guest surface. */
+    & :is([data-browser-overlay-tab-id], [data-client-hosted-browser-row-id]) > .pane-card-slot > [data-pane-card],
+    & [data-pane-card]:has([data-browser-page-pane-id]) {
+      background: color-mix(in srgb, var(--background) var(--wp-browser-alpha, 0%), transparent) !important;
+      backdrop-filter: blur(var(--wp-browser-blur, 0px)) !important;
+    }
+    /* Shared chrome and start-page controls reveal the existing pane tint. */
+    & :is([data-browser-overlay-tab-id], [data-browser-page-pane-id], [data-client-hosted-browser-row-id], [data-emulator-pane]) [class~="bg-(--pane-header)"],
+    & :is([data-browser-overlay-tab-id], [data-browser-page-pane-id], [data-client-hosted-browser-row-id]) .bg-toolbar-field,
+    & [data-emulator-pane] > .border-strip-border :is(button, [role="combobox"], .bg-muted):not(:hover),
+    & [data-browser-page-pane-id] .scrollbar-sleek.absolute.inset-0
+      :is(.rounded-2xl.bg-card, .rounded-lg.bg-muted, button:not(:hover)),
+    & [data-browser-page-pane-id],
+    & :is([data-browser-overlay-tab-id], [data-browser-page-pane-id], [data-client-hosted-browser-row-id])
+      :is(.scrollbar-sleek.absolute.inset-0.bg-background, .flex-1.overflow-hidden.bg-background,
+          .flex-1.h-full.bg-background, .absolute.inset-0.bg-background.text-center,
+          [data-browser-page-viewport-id], [data-browser-page-scroller]):not([data-pane-card]) {
+      background: transparent !important;
+    }
+    & .orca-emulator-overlay-slot [data-pane-card]:has([data-emulator-pane]),
+    & [data-emulator-pane] > .flex-1.bg-muted,
+    & [data-emulator-pane] .flex-1.items-center.justify-center.overflow-hidden.bg-muted {
+      background: transparent !important;
+    }
+    & [data-emulator-pane] {
+      background: color-mix(in srgb, var(--background) var(--wp-emulator-alpha, 0%), transparent) !important;
+      backdrop-filter: blur(var(--wp-emulator-blur, 0px)) !important;
+    }
+    & [data-emulator-pane] [data-orca-emulator-frame]:has([class~="bg-muted/20"]):not(:has(canvas, video, img)) {
+      background: transparent !important;
+      & :is(.bg-black.overflow-hidden, [class~="bg-muted/20"]) {
+        background: transparent !important;
+      }
+    }
+  }
   /* The terminal canvas is transparent in wallpaper mode. Paint only once,
      even when Orca moves the pane surface to individual split panes. */
   @media (forced-colors: none) {
@@ -103,6 +145,28 @@
   --wp-muted: var(--chart-2, #E0E0E0);
   --wp-shadow: __SHADOW_RULE__;
   & body { color: var(--wp-main); }
+  @media (forced-colors: none) {
+    & :is([data-browser-overlay-tab-id], [data-browser-page-pane-id], [data-client-hosted-browser-row-id]) { --wp-ink: var(--wp-browser-ink); }
+    & [data-emulator-pane] { --wp-ink: var(--wp-emulator-ink); }
+    & .terminal-pane-root { --wp-ink: var(--wp-terminal-ink); }
+    & :is([data-browser-overlay-tab-id], [data-browser-page-pane-id], [data-client-hosted-browser-row-id],
+          [data-emulator-pane], .terminal-pane-root, .app-layout[data-landing] [data-workspace-shell-content],
+          .bg-editor-surface :is(header, [role="toolbar"]), [data-right-sidebar-panel]) {
+      --foreground: var(--wp-ink, var(--wp-main));
+      --card-foreground: var(--foreground);
+      --muted-foreground: var(--wp-ink, var(--wp-muted));
+      --orca-pane-title-fg: var(--foreground);
+      --orca-pane-title-active-fg: var(--foreground);
+      color: var(--foreground) !important;
+      text-shadow: var(--wp-shadow);
+      & :is(button, label, h1, h2, kbd, .text-foreground, .text-card-foreground, [role="combobox"]) {
+        color: var(--foreground) !important;
+      }
+      & :is(.text-muted-foreground, small, time, [data-muted="true"]) { color: var(--muted-foreground) !important; }
+      & :is(input, textarea, select) { color: var(--wp-ink, var(--chart-5, var(--wp-main))) !important; }
+      & input::placeholder { color: var(--muted-foreground) !important; }
+    }
+  }
   & :is([data-native-chat-root], [data-tab-group-strip-id], [data-orca-status-bar], .settings-view-shell,
         [data-app-left-column], [data-right-sidebar-open], [data-right-sidebar-panel], [data-plugin-panel-surface]) {
     --wp-local: var(--wp-main);

@@ -46,15 +46,26 @@ if(settings.followTextTheme) overlayText=overlayText.replace(/\/\* Wallpaper tex
 const shadow=settings.textShadow ? `0 1px ${settings.shadowBlur}px color-mix(in srgb, ${settings.shadowColor} ${settings.shadowStrength}%, transparent)` : 'none';
 overlayText=overlayText.replaceAll('__SHADOW_RULE__',shadow).replaceAll('__ICON__',settings.iconFollowPrimary?'var(--wp-main)':settings.iconColor);
 if (/__[A-Z0-9_]+__/.test(overlayText)) throw new Error('Unresolved wallpaper text style setting');
-// Match only the generated local image aliases. A normal URL resets both values.
-for (const [key,prop,max,unit,end] of [['pa','alpha',100,'%','-'],['pb','blur',60,'px','.jpg']]) {
-  for(let n=0;n<=max;n++) overlayText+=`\n:root[data-theme-background][style*="local.wallpaper-engine-sync/preview-"][style*="-${key}${n}${end}"]{--orca-wallpaper-preview-${prop}:${n}${unit}}`;
-}
+// A normal wallpaper URL resets every surface to its CSS defaults.
 overlayText+='\n:root[data-theme-background][style*="local.wallpaper-engine-sync/preview-"]{';
+// Decode independent colors without adding unsupported Orca theme tokens.
+for (const [index, name] of ['browser','emulator','terminal'].entries()) {
+  const digits = Array.from({length:6}, (_,j)=>String.fromCharCode(71+index*6+j));
+  for (const key of digits) for(let v=0;v<16;v++)
+    overlayText+='&[style*="'+key+v.toString(16).toUpperCase()+'"]{--wp-'+key+':'+v+'}';
+  const rgb=[0,2,4].map(i=>'calc(var(--wp-'+digits[i]+') * 16 + var(--wp-'+digits[i+1]+'))');
+  overlayText+='&[style*="-'+digits[0]+'"]{--wp-'+name+'-ink:rgb('+rgb.join(' ')+')}';
+}
+for (const [key,prop,max,unit,end] of [['pa','alpha',100,'%','-'],['pb','blur',60,'px','.jpg']]) {
+  for(let n=0;n<=max;n++) overlayText+=`&[style*="-${key}${n}${end}"]{--orca-wallpaper-preview-${prop}:${n}${unit}}`;
+}
 for (const [name, code] of Object.entries(surfaces)) {
   for (const [suffix, prop, max, unit] of [['a','alpha',100,'%'],['b','blur',60,'px']]) {
+    // Compact generated rules without changing the readable template.
+    const variable = `--wp-${code}${suffix}`;
+    overlayText = overlayText.replaceAll(`--wp-${name}-${prop}`, variable);
     for (let n=0; n<=max; n++)
-      overlayText+=`&[style*="-${code}${suffix}${n}-"]{--wp-${name}-${prop}:${n}${unit}}`;
+      overlayText+=`&[style*="-${code}${suffix}${n}-"]{${variable}:${n}${unit}}`;
   }
 }
 overlayText+='}';
@@ -127,9 +138,65 @@ function captionPatch() {
   meta.integrity.hash=meta.integrity.blocks[0]=sha(after);
   return {file,before,after};
 }
+// This function runs in the renderer. Keep native ANSI, selection and cursor colors.
+function wallpaperTerminalThemes() {
+  const root=document.documentElement, panes=new Set(), known=new WeakMap();
+  function color() {
+    if(matchMedia('(forced-colors: active)').matches) return;
+    const css=getComputedStyle(root);
+    if(!css.getPropertyValue('--wp-main').trim()) return;
+    const marker=root.style.cssText.match(/-S([A-F0-9])T([A-F0-9])U([A-F0-9])V([A-F0-9])W([A-F0-9])X([A-F0-9])-/);
+    if(marker) return '#'+marker.slice(1).join('');
+    const main=css.getPropertyValue('--chart-1').trim();
+    return /^#[a-f0-9]{6}$/i.test(main)?main:undefined;
+  }
+  function refresh() {
+    const ink=color();
+    for(const ref of panes) {
+      const term=ref.deref();
+      if(!term){panes.delete(ref);continue;}
+      const original=known.get(term);
+      const foreground=ink||original.foreground;
+      if(term.options.theme?.foreground!==foreground)
+        term.options.theme={...term.options.theme,foreground};
+    }
+  }
+  new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['style','class','data-theme-background']});
+  matchMedia('(forced-colors: active)').addEventListener('change',refresh);
+  return (term,theme)=>{
+    if(!theme)return theme;
+    if(!known.has(term))panes.add(new WeakRef(term));
+    known.set(term,theme);
+    const foreground=color();
+    return foreground?{...theme,foreground}:theme;
+  };
+}
+function terminalPatch() {
+  const files=header.files.out.files.renderer.files.assets.files;
+  const names=Object.keys(files).filter(n=>/^terminal-unicode-provider-[\w-]+\.js$/.test(n));
+  if(names.length!==1)return null;
+  const name=names[0],meta=files[name],file=path.join(assets,name);
+  if(!meta.unpacked)return null;
+  const before=fs.readFileSync(file), originalPath=path.join(store,name+'.original');
+  if(meta.size!==before.length||meta.integrity?.hash!==sha(before)||meta.integrity.blocks.length!==1||meta.integrity.blocks[0]!==sha(before))throw Error('Invalid terminal integrity');
+  const source=fs.existsSync(originalPath)?fs.readFileSync(originalPath):before;
+  const needle='_&&!Ol(t.terminal.options.theme,_)&&(t.terminal.options.theme=_)';
+  const text=source.toString('utf8');
+  if(text.split(needle).length!==2||text.includes('__wpTerminalInk'))return null;
+  const patched=Buffer.from('const __wpTerminalInk=('+wallpaperTerminalThemes.toString()+')();\n'+text.replace(needle,
+    'const wpInkTheme=__wpTerminalInk(t.terminal,_);wpInkTheme&&!Ol(t.terminal.options.theme,wpInkTheme)&&(t.terminal.options.theme=wpInkTheme)'));
+  if(!before.equals(source)&&!before.equals(patched))throw Error('Terminal module changed outside this integration');
+  if(!fs.existsSync(originalPath))fs.copyFileSync(file,originalPath,fs.constants.COPYFILE_EXCL);
+  const after=process.argv.includes('--restore')?source:patched;
+  if(after.equals(before))return null;
+  meta.size=after.length;
+  meta.integrity.hash=meta.integrity.blocks[0]=sha(after);
+  return {file,before,after};
+}
+const terminal=terminalPatch();
 const caption=captionPatch();
 if(captionStatus==='unsupported') console.warn('Native caption unsupported: window buttons may retain a gray background.');
-const archiveNeedsWrite = !!caption || entry.size !== desired.length || entry.integrity.hash !== sha(desired);
+const archiveNeedsWrite = !!terminal || !!caption || entry.size !== desired.length || entry.integrity.hash !== sha(desired);
 if (archiveNeedsWrite) {
   const archiveBackup = path.join(store,'original.asar');
   if (!fs.existsSync(archiveBackup)) {
@@ -156,16 +223,17 @@ function replace(target, contents) {
 if (process.argv.includes('--check')) { console.log({version,cssName,archiveNeedsWrite,
   previewRulesInstalled:hasPreviewRules(current),
   previewTransparency:100-settings.filePreviewAlpha,previewBlur:settings.filePreviewBlur,
-  captionStatus,captionChange:!!caption,match:current.equals(desired) && !caption && captionStatus!=='unsupported'});process.exit(0); }
+  captionStatus,captionChange:!!caption,terminalChange:!!terminal,match:!terminal && current.equals(desired) && !caption && captionStatus!=='unsupported'});process.exit(0); }
 let archiveWritten=false;
 if (!current.equals(desired)) replace(css, desired);
 try {
+  if(terminal)replace(terminal.file,terminal.after);
   if(caption)replace(caption.file,caption.after);
   if (archiveNeedsWrite) { replace(archive, packageBytes); archiveWritten=true; }
   if (process.argv.includes('--startup')) {
     const disk=fs.readFileSync(archive);
     const entries=JSON.parse(disk.subarray(16,16+disk.readUInt32LE(12))).files.out.files.renderer.files.assets.files;
-    for(const [file,expected] of [[css,desired],...(caption?[[caption.file,caption.after]]:[])]) {
+    for(const [file,expected] of [[css,desired],...(terminal?[[terminal.file,terminal.after]]:[]),...(caption?[[caption.file,caption.after]]:[])]) {
       const bytes=fs.readFileSync(file), meta=entries[path.basename(file)];
       if(!bytes.equals(expected)||meta.size!==bytes.length||meta.integrity.hash!==sha(bytes))
         throw Error('Startup asset verification failed');
@@ -175,6 +243,7 @@ try {
   }
 } catch (error) {
   if(archiveWritten)replace(archive,originalArchive);
+  if(terminal)replace(terminal.file,terminal.before);
   if(caption)replace(caption.file,caption.before);
   if (!current.equals(desired)) replace(css, current);
   throw error;

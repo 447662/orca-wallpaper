@@ -33,13 +33,20 @@ for(const variant of ['original','renamed','unsupported']) test('patch, integrit
   settings.updateTheme({slot:0,live:true});
   assert.ok(!fs.existsSync(path.join(dir,'theme',alias)) && fs.existsSync(original));
   const custom = settings.normalizeSettings({settingsAlpha:20,settingsBlur:4,landingAlpha:45,
-    bubbleAlpha:0,bubbleBlur:0,projectBlur:5,paneAlpha:60,terminalAlpha:31,terminalBlur:8,glassSettingsCardsClear:true});
+    bubbleAlpha:0,bubbleBlur:0,projectBlur:5,paneAlpha:60,terminalAlpha:31,terminalBlur:8,
+    browserAlpha:24,browserBlur:7,emulatorAlpha:53,emulatorBlur:15,glassSettingsCardsClear:true});
   const imageName = () => JSON.parse(fs.readFileSync(path.join(dir,'theme','light.json'))).background.path;
   settings.updateTheme({slot:0,live:true},custom);
-  assert.equal(imageName(),'preview-0-swa20-swb4-lda45-bua0-bub0-pjb5-pna60-tma31-tmb8-cc1-pa0-pb0.jpg');
+  assert.equal(imageName(),'preview-0-swa20-swb4-lda45-bua0-bub0-pjb5-pna60-tma31-tmb8-bra24-brb7-ema53-emb15-cc1-pa0-pb0.jpg');
   settings.updateTheme({slot:0,live:true},{...custom,glassSettingsWindowClear:true});
   assert.ok(!imageName().includes('-sw'));
+  const inks=settings.normalizeSettings({browserTextColor:'#123456', emulatorTextColor:'#789abc', terminalTextColor:'#def001'});
+  settings.updateTheme({slot:0,live:true},inks);
+  const colored=imageName();
+  assert.ok(colored.includes('-G1H2I3J4K5L6-M7N8O9PAQBRC-SDTEUFV0W0X1-'));
+  assert.equal(settings.normalizeSettings({browserTextColor:'bad'}).browserTextColor,'');
   settings.updateTheme({slot:0,live:true});
+  assert.ok(!fs.existsSync(path.join(dir,'theme',colored)));
   assert.equal(imageName(),'wallpaper-0.jpg');
   assert.equal(settings.normalizeSettings({bubbleAlpha:101}).bubbleAlpha,18);
 
@@ -82,7 +89,10 @@ for(const variant of ['original','renamed','unsupported']) test('patch, integrit
   assert.match(result,/previewBlur: 0/);
   const companion=path.join(dir,'sidebar-wallpaper.css');
   const saved=fs.readFileSync(companion,'utf8');
-  fs.writeFileSync(companion,saved.replace('[data-tab-group-body-id]', '[data-file-preview]'));
+  for (const type of ['browser', 'simulator'])
+    assert.ok(css.includes(`[data-active-content-type="${type}"]`));
+  assert.ok(css.includes('[data-tab-group-body-id]:empty'));
+  fs.writeFileSync(companion,saved.replace('[data-tab-group-body-id]:has(.bg-editor-surface', '[data-file-preview]:has(.bg-editor-surface'));
   assert.throws(()=>run('--check'),/Outdated preview CSS/);
   assert.equal(fs.readFileSync(path.join(assets,name),'utf8'),css);
   fs.writeFileSync(companion,saved);
