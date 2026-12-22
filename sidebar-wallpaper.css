@@ -2,6 +2,45 @@
 :root[data-theme-background][style*="local.wallpaper-engine-sync/"] {
   --orca-clear-caption: 1;
   @media (forced-colors: none) {
+    /* Rail pages have a second opaque surface on the shell (or its pseudo-element). */
+    & [data-workspace-shell-content][data-shell-card-page]:has([data-rail-page], [data-task-page]) {
+      &, &::before { background: transparent !important; }
+    }
+    & :is([data-rail-page]:not([data-task-page] *), [data-task-page]) {
+      --accent: color-mix(in srgb, var(--foreground) 10%, transparent);
+      --page-fill: var(--wp-automationPage-alpha, 0%);
+      --page-blur: var(--wp-automationPage-blur, 0px);
+      &[data-task-page] {
+        --page-fill: var(--wp-taskPage-alpha, 0%);
+        --page-blur: var(--wp-taskPage-blur, 0px);
+      }
+      &:is(main)[id][tabindex="-1"] {
+        --page-fill: var(--wp-artifactPage-alpha, 0%);
+        --page-blur: var(--wp-artifactPage-blur, 0px);
+      }
+      &:is(main):not([id]):not([data-plugins-page]), &:has([data-skills-page-list]) {
+        --page-fill: var(--wp-skillPage-alpha, 0%);
+        --page-blur: var(--wp-skillPage-blur, 0px);
+      }
+      &[data-plugins-page] {
+        --page-fill: var(--wp-pluginPage-alpha, 0%);
+        --page-blur: var(--wp-pluginPage-blur, 0px);
+      }
+      background: color-mix(in srgb, var(--background) var(--page-fill), transparent) !important;
+      backdrop-filter: blur(var(--page-blur)) !important;
+      & :is([data-rail-page], .bg-background, .bg-editor-surface, .sticky.top-0.z-30, input, button.border):not(button:hover, .bg-primary, .bg-destructive, [data-plugin-key] *, [class~="@container/plugin-list"] *, [role="dialog"] *) {
+        background-color: transparent !important;
+      }
+      /* Pinned ID/title cells repeat the header fill and extend it into the gutter. */
+      &[data-task-page] .sticky.top-0.grid.rail-page-row-gutter {
+        &, & > .sticky, & > .sticky::before {
+          background: transparent !important;
+        }
+      }
+      & :is([data-current="true"], [data-automation-row-id]:hover, [data-skill-row]:hover) {
+        background-color: color-mix(in srgb, currentColor 10%, transparent) !important;
+      }
+    }
     /* Settings and standalone plugin catalogs share the list component. */
     & :is(.settings-view-shell, [data-plugins-page]) [class~="@container/plugin-list"] {
       & > .sticky.top-0 {
@@ -187,7 +226,7 @@
       & input::placeholder { color: var(--muted-foreground) !important; }
     }
   }
-  & :is([data-native-chat-root], [data-tab-group-strip-id], [data-orca-status-bar], .settings-view-shell,
+  & :is([data-native-chat-root], [data-tab-group-strip-id], [data-orca-status-bar], [data-rail-page], [data-task-page], .settings-view-shell,
         [data-app-left-column], [data-right-sidebar-open], [data-right-sidebar-panel], [data-plugin-panel-surface]) {
     --wp-local: var(--wp-main);
     color: var(--wp-local) !important;
@@ -196,7 +235,7 @@
   & [data-app-left-column] { --wp-local: var(--chart-3, var(--wp-main)); }
   & :is([data-right-sidebar-open], [data-right-sidebar-panel], [data-plugin-panel-surface]) { --wp-local: var(--chart-4, var(--wp-main)); }
   & :is([data-app-left-column], [data-right-sidebar-open], [data-plugin-panel-surface], [data-native-chat-root],
-        [data-tab-group-strip-id], [data-orca-status-bar], .settings-view-shell) {
+        [data-tab-group-strip-id], [data-orca-status-bar], [data-rail-page], [data-task-page], .settings-view-shell) {
     & :is(p, label, button, h1, h2, h3, h4, [class*="text-foreground"], [class*="text-chat-foreground"],
         [class*="text-sidebar-foreground"], [class*="text-card-foreground"], [class*="text-worktree-sidebar-foreground"]) {
       color: var(--wp-local) !important;

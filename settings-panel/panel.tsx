@@ -283,6 +283,16 @@ export default function Panel() {
               }))}>恢复透明预览</Button>
               <Text muted size="sm">透明度 100% 且模糊为 0 时直接显示壁纸。点击应用设置后生效，不改变图片本身。</Text>
             </Section>
+            <Section title="侧栏独立页面">
+              <Text muted size="sm">分别调整从左侧打开的页面。插件搜索栏和卡片可在「插件市场」中单独调整。</Text>
+              {[['automationPage','自动化'],['taskPage','任务'],['artifactPage','产物'],['pluginPage','插件'],['skillPage','技能']].map(([key,name]) => (
+                <Stack key={key} gap="sm">
+                  <Slider label={name+'页面透明度（%）'} value={100 - (s[key+'Alpha'] ?? 0)} min={0} max={100} showValue onChange={(value) => edit(key+'Alpha', 100-value)} />
+                  <Slider label={name+'页面模糊（像素）'} value={s[key+'Blur'] ?? 0} min={0} max={60} showValue onChange={(value) => edit(key+'Blur', value)} />
+                  <Button variant="outline" onPress={() => update(draft, (state) => ({ ...state, [key+'Alpha']: 0, [key+'Blur']: 0 }))}>{name+'页面完全透明'}</Button>
+                </Stack>
+              ))}
+            </Section>
             <Section title="插件市场">
               <Slider label="搜索与分类栏透明度（%）" value={100 - (s.catalogBarAlpha ?? 0)} min={0} max={100} showValue onChange={(value) => edit('catalogBarAlpha', 100 - value)} />
               <Slider label="搜索与分类栏模糊（像素）" value={s.catalogBarBlur ?? 0} min={0} max={60} showValue onChange={(value) => edit('catalogBarBlur', value)} />

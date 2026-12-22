@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-for(const variant of ['original','renamed','unsupported']) test('patch, integrity, restore: '+variant, async t => {
+for(const variant of ['original','renamed','unsupported','small']) test('patch, integrity, restore: '+variant, async t => {
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'orca-wallpaper-test-'));
   t.after(()=>fs.rmSync(temp,{recursive:true,force:true}));
   const app=path.join(temp,'Orca 绋嬪簭'), dir=path.join(temp,'plugin');
@@ -43,9 +43,13 @@ for(const variant of ['original','renamed','unsupported']) test('patch, integrit
   settings.updateTheme({slot:0,live:true},{...custom,catalogBarAlpha:24,catalogBarBlur:7,catalogCardAlpha:53,catalogCardBlur:15});
   const catalog=imageName();
   assert.ok(catalog.includes('-mba24-mbb7-mca53-mcb15-cc1-'));
+  settings.updateTheme({slot:0,live:true},settings.normalizeSettings({automationPageAlpha:11,automationPageBlur:2,taskPageAlpha:22,taskPageBlur:4,artifactPageAlpha:33,artifactPageBlur:6,pluginPageAlpha:44,pluginPageBlur:8,skillPageAlpha:55,skillPageBlur:10}));
+  const pages=imageName();
+  assert.ok(pages.includes('-ua11-ub2-va22-vb4-wa33-wb6-xa44-xb8-ya55-yb10-'));
   const inks=settings.normalizeSettings({browserTextColor:'#123456', emulatorTextColor:'#789abc', terminalTextColor:'#def001'});
   settings.updateTheme({slot:0,live:true},inks);
   const colored=imageName();
+  assert.ok(!fs.existsSync(path.join(dir,'theme',pages)));
   assert.ok(!fs.existsSync(path.join(dir,'theme',catalog)));
   assert.ok(colored.includes('-G1H2I3J4K5L6-M7N8O9PAQBRC-SDTEUFV0W0X1-'));
   assert.equal(settings.normalizeSettings({browserTextColor:'bad'}).browserTextColor,'');
@@ -60,7 +64,7 @@ for(const variant of ['original','renamed','unsupported']) test('patch, integrit
   fs.writeFileSync(path.join(dir,'stream-id'),route);
   const name='client-fixture.css', js='use-reduce-visual-effects-test.js';
   const contents={
-    [name]:'[data-theme-background]{--orca-theme-background-opacity:1;}'+ ' '.repeat(19000),
+    [name]:'[data-theme-background]{--orca-theme-background-opacity:1;}'+ ' '.repeat(variant==='small'?19000:700000),
     [js]:' '.repeat(1000)+'let i={},a=`\${i.color??``}|${i.symbolColor??``}`;a!==ji&&(ji=a,window.api.ui.syncWindowChrome(ri(),i))'
   };
   if(variant==='renamed') contents[js]=contents[js].replaceAll(/\bi\b/g,'z').replaceAll(/\ba\b/g,'q').replaceAll('ji','Zx').replace('ri()','Rx()');
@@ -80,6 +84,12 @@ for(const variant of ['original','renamed','unsupported']) test('patch, integrit
   const raw=Buffer.concat([prefix,header,pkg]);
   fs.writeFileSync(archive,raw);
   const run=(...args)=>execFileSync(process.execPath,['sidebar-wallpaper.mjs',...args],{cwd:dir,encoding:'utf8',stdio:'pipe'});
+  if(variant==='small'){
+    assert.throws(()=>run('--startup'),/ASAR header size would change/);
+    assert.deepEqual(fs.readFileSync(archive),raw);
+    assert.equal(fs.readFileSync(path.join(assets,name),'utf8'),contents[name]);
+    return;
+  }
   if(variant==='unsupported')assert.throws(()=>run('--startup'),e=>e.status===3);
   else assert.match(run('--startup'),/changed: true/);
   const css=fs.readFileSync(path.join(assets,name),'utf8');
