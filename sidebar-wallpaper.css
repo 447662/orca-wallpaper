@@ -2,6 +2,26 @@
 :root[data-theme-background][style*="local.wallpaper-engine-sync/"] {
   --orca-clear-caption: 1;
   @media (forced-colors: none) {
+    /* Settings and standalone plugin catalogs share the list component. */
+    & :is(.settings-view-shell, [data-plugins-page]) [class~="@container/plugin-list"] {
+      & > .sticky.top-0 {
+        background: color-mix(in srgb, var(--background) var(--wp-catalogBar-alpha, 0%), transparent) !important;
+        backdrop-filter: blur(var(--wp-catalogBar-blur, 0px)) !important;
+        & :is(input, [data-slot="tabs-list"], [data-slot="tabs-trigger"]) {
+          background: transparent !important;
+        }
+        & [data-slot="tabs-trigger"][data-state="active"] {
+          box-shadow: inset 0 -2px currentColor !important;
+        }
+      }
+      & :is(li[data-plugin-key], [data-plugin-group] li.bg-card) {
+        background: color-mix(in srgb, var(--card, var(--background)) var(--wp-catalogCard-alpha, 0%), transparent) !important;
+        backdrop-filter: blur(var(--wp-catalogCard-blur, 0px)) !important;
+        & button:not(:hover, :active, [aria-pressed="true"], .bg-primary, .bg-destructive) {
+          background: transparent !important;
+        }
+      }
+    }
     /* Overlays sit above separate tab bodies. Only the focused split gets
        a tour marker, so its unfocused sibling can be completely empty. */
     & [data-tab-group-body-id]:has(> :is([data-active-content-type="browser"], [data-active-content-type="simulator"])),

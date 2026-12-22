@@ -52,8 +52,8 @@ overlayText+='\n:root[data-theme-background][style*="local.wallpaper-engine-sync
 for (const [index, name] of ['browser','emulator','terminal'].entries()) {
   const digits = Array.from({length:6}, (_,j)=>String.fromCharCode(71+index*6+j));
   for (const key of digits) for(let v=0;v<16;v++)
-    overlayText+='&[style*="'+key+v.toString(16).toUpperCase()+'"]{--wp-'+key+':'+v+'}';
-  const rgb=[0,2,4].map(i=>'calc(var(--wp-'+digits[i]+') * 16 + var(--wp-'+digits[i+1]+'))');
+    overlayText+='&[style*="'+key+v.toString(16).toUpperCase()+'"]{--w'+key+':'+v+'}';
+  const rgb=[0,2,4].map(i=>'calc(var(--w'+digits[i]+') * 16 + var(--w'+digits[i+1]+'))');
   overlayText+='&[style*="-'+digits[0]+'"]{--wp-'+name+'-ink:rgb('+rgb.join(' ')+')}';
 }
 for (const [key,prop,max,unit,end] of [['pa','alpha',100,'%','-'],['pb','blur',60,'px','.jpg']]) {
@@ -62,10 +62,10 @@ for (const [key,prop,max,unit,end] of [['pa','alpha',100,'%','-'],['pb','blur',6
 for (const [name, code] of Object.entries(surfaces)) {
   for (const [suffix, prop, max, unit] of [['a','alpha',100,'%'],['b','blur',60,'px']]) {
     // Compact generated rules without changing the readable template.
-    const variable = `--wp-${code}${suffix}`;
+    const variable = '--' + String.fromCharCode(65 + Object.keys(surfaces).indexOf(name)) + suffix;
     overlayText = overlayText.replaceAll(`--wp-${name}-${prop}`, variable);
     for (let n=0; n<=max; n++)
-      overlayText+=`&[style*="-${code}${suffix}${n}-"]{${variable}:${n}${unit}}`;
+      overlayText+=`&[style*=-${code}${suffix}${n}-]{${variable}:${n}${unit}}`;
   }
 }
 overlayText+='}';
@@ -81,7 +81,7 @@ function hasPreviewRules(css) {
 if (!process.argv.includes('--restore') && !hasPreviewRules(overlayText)) {
   throw Error('Outdated preview CSS. Update the complete companion directory from the same release.');
 }
-const overlay = Buffer.from(overlayText);
+const overlay = Buffer.from(overlayText.replace(/^[ \t]+/gm, ''));
 const current = fs.readFileSync(css);
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 

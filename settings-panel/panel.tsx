@@ -283,6 +283,13 @@ export default function Panel() {
               }))}>恢复透明预览</Button>
               <Text muted size="sm">透明度 100% 且模糊为 0 时直接显示壁纸。点击应用设置后生效，不改变图片本身。</Text>
             </Section>
+            <Section title="插件市场">
+              <Slider label="搜索与分类栏透明度（%）" value={100 - (s.catalogBarAlpha ?? 0)} min={0} max={100} showValue onChange={(value) => edit('catalogBarAlpha', 100 - value)} />
+              <Slider label="搜索与分类栏模糊（像素）" value={s.catalogBarBlur ?? 0} min={0} max={60} showValue onChange={(value) => edit('catalogBarBlur', value)} />
+              <Slider label="插件卡片透明度（%）" value={100 - (s.catalogCardAlpha ?? 0)} min={0} max={100} showValue onChange={(value) => edit('catalogCardAlpha', 100 - value)} />
+              <Slider label="插件卡片模糊（像素）" value={s.catalogCardBlur ?? 0} min={0} max={60} showValue onChange={(value) => edit('catalogCardBlur', value)} />
+              <Button variant="outline" onPress={() => update(draft, (state) => ({ ...state, catalogBarAlpha: 0, catalogBarBlur: 0, catalogCardAlpha: 0, catalogCardBlur: 0 }))}>插件市场完全透明</Button>
+            </Section>
             <Section title="设置页面与欢迎页">
               <Toggle state={s} field="glassSettingsCardsClear" label="设置卡片完全透明" />
               <Toggle state={s} field="glassSettingsWindowClear" label="设置窗口完全透明" />

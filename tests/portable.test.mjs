@@ -40,9 +40,13 @@ for(const variant of ['original','renamed','unsupported']) test('patch, integrit
   assert.equal(imageName(),'preview-0-swa20-swb4-lda45-bua0-bub0-pjb5-pna60-tma31-tmb8-bra24-brb7-ema53-emb15-cc1-pa0-pb0.jpg');
   settings.updateTheme({slot:0,live:true},{...custom,glassSettingsWindowClear:true});
   assert.ok(!imageName().includes('-sw'));
+  settings.updateTheme({slot:0,live:true},{...custom,catalogBarAlpha:24,catalogBarBlur:7,catalogCardAlpha:53,catalogCardBlur:15});
+  const catalog=imageName();
+  assert.ok(catalog.includes('-mba24-mbb7-mca53-mcb15-cc1-'));
   const inks=settings.normalizeSettings({browserTextColor:'#123456', emulatorTextColor:'#789abc', terminalTextColor:'#def001'});
   settings.updateTheme({slot:0,live:true},inks);
   const colored=imageName();
+  assert.ok(!fs.existsSync(path.join(dir,'theme',catalog)));
   assert.ok(colored.includes('-G1H2I3J4K5L6-M7N8O9PAQBRC-SDTEUFV0W0X1-'));
   assert.equal(settings.normalizeSettings({browserTextColor:'bad'}).browserTextColor,'');
   settings.updateTheme({slot:0,live:true});
