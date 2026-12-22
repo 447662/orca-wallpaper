@@ -10,7 +10,7 @@
 
 ~~~powershell
 Set-Location $HOME
-git clone --branch v1.0.7 https://github.com/447662/orca-wallpaper.git orca-wallpaper
+git clone --branch v1.0.8 https://github.com/447662/orca-wallpaper.git orca-wallpaper
 Set-Location orca-wallpaper
 ~~~
 
