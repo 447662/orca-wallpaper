@@ -63,7 +63,9 @@ for(const variant of ['original','renamed','unsupported','small']) test('patch, 
   const route=randomBytes(24).toString('hex');
   fs.writeFileSync(path.join(dir,'stream-id'),route);
   const name='client-fixture.css', js='use-reduce-visual-effects-test.js';
+  const chat='structured-agent-session-delivery-notices-test.js';
   const contents={
+    [chat]:' '.repeat(20000)+'function render(e,N){return [[function(e){return ""}(e.proof)].join(``),{variables:TR(N.current.theme.tokens),displayMode:N.current.displayMode}]}',
     [name]:'[data-theme-background]{--orca-theme-background-opacity:1;}'+ ' '.repeat(variant==='small'?19000:700000),
     [js]:' '.repeat(1000)+'let i={},a=`\${i.color??``}|${i.symbolColor??``}`;a!==ji&&(ji=a,window.api.ui.syncWindowChrome(ri(),i))'
   };
@@ -93,6 +95,12 @@ for(const variant of ['original','renamed','unsupported','small']) test('patch, 
   if(variant==='unsupported')assert.throws(()=>run('--startup'),e=>e.status===3);
   else assert.match(run('--startup'),/changed: true/);
   const css=fs.readFileSync(path.join(assets,name),'utf8');
+  const renderer=fs.readFileSync(path.join(assets,chat),'utf8');
+  const render=new Function('TR',renderer+'\nreturn render')(tokens=>tokens);
+  const [doc,ctx]=render({proof:'test'},{current:{theme:{tokens:{}},displayMode:'fullscreen'}});
+  assert.match(doc,/data-wp-output-card/);
+  assert.match(doc,/ui\/notifications\/host-context-changed/);
+  assert.deepEqual(ctx.variables,{});
   assert.ok(css.includes(route) && !css.includes('__STREAM_ID__'));
   assert.ok(css.includes('"-pa37-"]{--orca-wallpaper-preview-alpha:37%}'));
   assert.ok(css.includes('"-pb9.jpg"]{--orca-wallpaper-preview-blur:9px}'));

@@ -193,10 +193,95 @@ function terminalPatch() {
   meta.integrity.hash=meta.integrity.blocks[0]=sha(after);
   return {file,before,after};
 }
+// Runs inside the MCP app iframe, after Orca's sandbox bootstrap.
+function outputCardTheme() {
+  const root = document.documentElement;
+  const style = document.createElement('style');
+  style.textContent = `
+    @media (forced-colors: none) {
+      html[data-wp-output-card] {
+        --bg: transparent; --surface: transparent; --sunk: transparent;
+        --color-background-primary: transparent;
+        --color-background-secondary: transparent;
+        --color-background-tertiary: transparent;
+        --color-text-primary: var(--wp-output); --color-text-secondary: var(--wp-secondary);
+        --ink: var(--wp-output); --body: var(--ink); --accent: var(--ink);
+        --muted: var(--wp-secondary); --orange: var(--muted);
+        --wash: color-mix(in srgb,var(--ink) 9%,transparent);
+        --rule: color-mix(in srgb,var(--ink) 32%,transparent);
+        --line: color-mix(in srgb,var(--ink) 18%,transparent);
+        color-scheme: normal !important;
+      }
+      html[data-wp-output-card], html[data-wp-output-card] :where(body,main,header,footer,section,article,#root,#app,[role=main],.card,.panel,.container,.wrapper,body > div,button) {
+        background-color: transparent !important;
+        color: var(--wp-output) !important;
+      }
+      html[data-wp-output-card] :is(h1,h2,h3,h4,p,label,summary,.title) { color:var(--wp-output) !important }
+      html[data-wp-output-card] :is(small,time,.meta,.muted,.subtitle) { color:var(--wp-secondary) !important }
+      html[data-wp-memory] .horizon { display:none }
+      html[data-wp-memory] header { padding:10px 56px 10px var(--pad) }
+      html[data-wp-memory] .letter { background:var(--wash); color:var(--ink) }
+    }`;
+  document.head.append(style);
+  let mode='inline', colors;
+  window.addEventListener('message',event=>{
+    if(event.source!==window.parent)return;
+    const msg=event.data;
+    const ctx=msg?.method==='ui/notifications/host-context-changed'?msg.params:msg?.result?.hostContext;
+    if(!ctx)return;
+    mode=ctx.displayMode??mode;
+    colors=ctx.styles?.variables??colors;
+    const active=mode==='inline' && colors?.['--color-background-primary']==='transparent' &&
+      colors['--color-background-ghost']==='transparent';
+    root.toggleAttribute('data-wp-output-card',active);
+    root.toggleAttribute('data-wp-memory',active && document.title==='agentmemory \u00b7 Memory explorer');
+    if(active){
+      root.style.setProperty('--wp-output',colors['--color-text-primary']||'CanvasText');
+      root.style.setProperty('--wp-secondary',colors['--color-text-secondary']||'CanvasText');
+    }
+  });
+}
+function outputCardColors(colors,mode) {
+  if(mode!=='inline')return colors;
+  const root=document.documentElement;
+  if(!root.matches('[data-theme-background][style*="local.wallpaper-engine-sync/"]')||
+     matchMedia('(forced-colors: active)').matches)return colors;
+  const css=getComputedStyle(root);
+  return {...colors,'--color-background-primary':'transparent','--color-background-ghost':'transparent',
+    '--color-background-secondary':'transparent','--color-background-tertiary':'transparent',
+    '--color-text-primary':css.getPropertyValue('--wp-main').trim()||colors['--color-text-primary'],
+    '--color-text-secondary':css.getPropertyValue('--wp-muted').trim()||colors['--color-text-secondary']};
+}
+function outputCardPatch() {
+  const files=header.files.out.files.renderer.files.assets.files;
+  const names=Object.keys(files).filter(n=>/^structured-agent-session-delivery-notices-[\w-]+\.js$/.test(n));
+  if(names.length!==1)return null;
+  const name=names[0], meta=files[name],file=path.join(assets,name);
+  if(!meta.unpacked)return null;
+  const before=fs.readFileSync(file),originalPath=path.join(store,name+'.memory-original');
+  if(meta.size!==before.length||meta.integrity?.hash!==sha(before)||meta.integrity.blocks.length!==1||meta.integrity.blocks[0]!==sha(before))throw Error('Invalid chat module integrity');
+  const source=fs.existsSync(originalPath)?fs.readFileSync(originalPath):before;
+  const text=source.toString(),doc='}(e.proof)].join(``)',vars='variables:TR(N.current.theme.tokens)';
+  if(text.split(doc).length!==2||text.split(vars).length!==2||!text.includes('displayMode:N.current.displayMode'))return null;
+  const script='<script>('+outputCardTheme.toString().replaceAll('\r\n','\n')+')()</script>';
+  const patched=Buffer.from(text.replace(doc,()=>'}(e.proof),'+JSON.stringify(script)+'].join(``)')
+    .replace(vars,'variables:outputCardColors(TR(N.current.theme.tokens),N.current.displayMode)')
+    +'\n'+outputCardColors.toString().replaceAll('\r\n','\n')+'\n');
+  // Recognize only the exact earlier AgentMemory-only build during upgrade.
+  const legacy=fs.existsSync(originalPath)&&sha(before)==='88fd42f5e5858e3f917767c88fb1671df3ee1b42c29b732aecdaf417bb36fdd4';
+  if(!legacy&&!before.equals(source)&&!before.equals(patched))throw Error('Chat renderer changed outside this integration');
+  const after=process.argv.includes('--restore')?source:patched;
+  if(after.equals(before))return null;
+  if(!fs.existsSync(originalPath)&&!process.argv.includes('--check'))fs.copyFileSync(file,originalPath,fs.constants.COPYFILE_EXCL);
+  meta.size=after.length;
+  meta.integrity.hash=meta.integrity.blocks[0]=sha(after);
+  return {file,before,after};
+}
+const cards=outputCardPatch();
 const terminal=terminalPatch();
 const caption=captionPatch();
 if(captionStatus==='unsupported') console.warn('Native caption unsupported: window buttons may retain a gray background.');
-const archiveNeedsWrite = !!terminal || !!caption || entry.size !== desired.length || entry.integrity.hash !== sha(desired);
+const archiveNeedsWrite = !!cards || !!terminal || !!caption || entry.size !== desired.length || entry.integrity.hash !== sha(desired);
 if (archiveNeedsWrite) {
   const archiveBackup = path.join(store,'original.asar');
   if (!fs.existsSync(archiveBackup)) {
@@ -223,17 +308,18 @@ function replace(target, contents) {
 if (process.argv.includes('--check')) { console.log({version,cssName,archiveNeedsWrite,
   previewRulesInstalled:hasPreviewRules(current),
   previewTransparency:100-settings.filePreviewAlpha,previewBlur:settings.filePreviewBlur,
-  captionStatus,captionChange:!!caption,terminalChange:!!terminal,match:!terminal && current.equals(desired) && !caption && captionStatus!=='unsupported'});process.exit(0); }
+  captionStatus,captionChange:!!caption,terminalChange:!!terminal,cardChange:!!cards,match:!cards && !terminal && current.equals(desired) && !caption && captionStatus!=='unsupported'});process.exit(0); }
 let archiveWritten=false;
 if (!current.equals(desired)) replace(css, desired);
 try {
+  if(cards)replace(cards.file,cards.after);
   if(terminal)replace(terminal.file,terminal.after);
   if(caption)replace(caption.file,caption.after);
   if (archiveNeedsWrite) { replace(archive, packageBytes); archiveWritten=true; }
   if (process.argv.includes('--startup')) {
     const disk=fs.readFileSync(archive);
     const entries=JSON.parse(disk.subarray(16,16+disk.readUInt32LE(12))).files.out.files.renderer.files.assets.files;
-    for(const [file,expected] of [[css,desired],...(terminal?[[terminal.file,terminal.after]]:[]),...(caption?[[caption.file,caption.after]]:[])]) {
+    for(const [file,expected] of [[css,desired],...(cards?[[cards.file,cards.after]]:[]),...(terminal?[[terminal.file,terminal.after]]:[]),...(caption?[[caption.file,caption.after]]:[])]) {
       const bytes=fs.readFileSync(file), meta=entries[path.basename(file)];
       if(!bytes.equals(expected)||meta.size!==bytes.length||meta.integrity.hash!==sha(bytes))
         throw Error('Startup asset verification failed');
@@ -243,6 +329,7 @@ try {
   }
 } catch (error) {
   if(archiveWritten)replace(archive,originalArchive);
+  if(cards)replace(cards.file,cards.before);
   if(terminal)replace(terminal.file,terminal.before);
   if(caption)replace(caption.file,caption.before);
   if (!current.equals(desired)) replace(css, current);
