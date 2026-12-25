@@ -172,7 +172,14 @@ export function updateTheme(state, settings = readSettings()) {
   const marker = path.join(root,'preview-cache.json');
   let previous;
   if (fs.existsSync(marker)) previous = JSON.parse(fs.readFileSync(marker,'utf8')).image;
-  const markers = surfaceMarkers(settings);
+  let streamMarker = '';
+  if (state.live) {
+    try {
+      const {port} = JSON.parse(fs.readFileSync(path.join(root,'live-status.json'),'utf8'));
+      if ([38281,37281,36281].includes(port)) streamMarker = `port${port}-`;
+    } catch { /* first launch uses the primary port */ }
+  }
+  const markers = streamMarker + surfaceMarkers(settings);
   if (fs.existsSync(source) && (markers || settings.filePreviewAlpha || settings.filePreviewBlur)) {
     image = `preview-${state.slot}-${markers}pa${settings.filePreviewAlpha}-pb${settings.filePreviewBlur}.jpg`;
     const dest = path.join(folder,image);
@@ -213,7 +220,7 @@ export function updateTheme(state, settings = readSettings()) {
   }
   if (previous !== image) {
     writeJson(marker,{image});
-    if (/^preview-[01]-(?:(?:sw|ld|bu|pj|pn|tm|br|em|mb|mc|[u-y])[ab][0-9]{1,3}-){0,30}(?:(?:[G-X][0-9A-F]){6}-){0,3}(?:cc1-)?pa[0-9]{1,3}-pb[0-9]{1,2}\.jpg$/.test(previous))
+    if (/^preview-[01]-(?:port(?:38|37|36)281-)?(?:(?:sw|ld|bu|pj|pn|tm|br|em|mb|mc|[u-y])[ab][0-9]{1,3}-){0,30}(?:(?:[G-X][0-9A-F]){6}-){0,3}(?:cc1-)?pa[0-9]{1,3}-pb[0-9]{1,2}\.jpg$/.test(previous))
       fs.rmSync(path.join(folder,previous),{force:true});
   }
 }

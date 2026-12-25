@@ -46,7 +46,7 @@ overlayText=overlayText.replace(/--orca-wallpaper-titlebar-blur: [\d.]+px;/, '--
   .replace(/--orca-wallpaper-titlebar-alpha: [\d.]+%;/, '--orca-wallpaper-titlebar-alpha: '+settings.titlebarAlpha+'%;');
 const route=fs.readFileSync(path.join(directory,'stream-id'),'utf8').trim();
 if(!/^[a-f0-9]{48}$/.test(route))throw Error('Invalid local stream-id');
-overlayText=overlayText.replace('__STREAM_ID__',route);
+overlayText=overlayText.replaceAll('__STREAM_ID__',route);
 const glass={
   'glass-tint':settings.glassTint,'glass-border':settings.glassBorder*100+'%',
   'glass-blur':settings.glassBlur+'px',scrim:settings.scrim,

@@ -260,9 +260,12 @@
   background-image: none !important;
 }
 
+:root[data-theme-background][style*="local.wallpaper-engine-sync/preview-"][style*="-port38281-"] body { --wp-live-stream: url("http://127.0.0.1:38281/__STREAM_ID__"); }
+:root[data-theme-background][style*="local.wallpaper-engine-sync/preview-"][style*="-port37281-"] body { --wp-live-stream: url("http://127.0.0.1:37281/__STREAM_ID__"); }
+:root[data-theme-background][style*="local.wallpaper-engine-sync/preview-"][style*="-port36281-"] body { --wp-live-stream: url("http://127.0.0.1:36281/__STREAM_ID__"); }
 :root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"] body {
   --orca-theme-background-veil: color-mix(in srgb, var(--background) calc((1 - var(--wallpaper-strength)) * 100%), transparent);
-  background-image: linear-gradient(rgba(0, 0, 0, var(--orca-wallpaper-scrim)) 0 0), url("http://127.0.0.1:49281/__STREAM_ID__"), var(--orca-theme-background-image) !important;
+  background-image: linear-gradient(rgba(0, 0, 0, var(--orca-wallpaper-scrim)) 0 0), var(--wp-live-stream, url("http://127.0.0.1:39281/__STREAM_ID__")), var(--orca-theme-background-image) !important;
   background-size: cover, var(--orca-theme-background-size), var(--orca-theme-background-size) !important;
   background-position: center, var(--orca-theme-background-position), var(--orca-theme-background-position) !important;
 }

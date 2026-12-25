@@ -32,6 +32,13 @@ for(const variant of ['original','renamed','unsupported','small']) test('patch, 
   assert.equal(fs.readFileSync(path.join(dir,'theme',alias),'utf8'),'test image');
   settings.updateTheme({slot:0,live:true});
   assert.ok(!fs.existsSync(path.join(dir,'theme',alias)) && fs.existsSync(original));
+  for(const port of [38281,37281,36281,39281,9999]){
+    fs.writeFileSync(path.join(dir,'live-status.json'),JSON.stringify({port}));
+    settings.updateTheme({slot:0,live:true});
+    const expected = port===39281 || port===9999 ? 'wallpaper-0.jpg' : `preview-0-port${port}-pa0-pb0.jpg`;
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir,'theme','dark.json'))).background.path,expected);
+    assert.deepEqual(fs.readdirSync(path.join(dir,'theme')).filter(n=>n.startsWith('preview-')),expected.startsWith('preview-')?[expected]:[]);
+  }
   const custom = settings.normalizeSettings({settingsAlpha:20,settingsBlur:4,landingAlpha:45,
     bubbleAlpha:0,bubbleBlur:0,projectBlur:5,paneAlpha:60,terminalAlpha:31,terminalBlur:8,
     browserAlpha:24,browserBlur:7,emulatorAlpha:53,emulatorBlur:15,glassSettingsCardsClear:true});
@@ -118,6 +125,7 @@ for(const variant of ['original','renamed','unsupported','small']) test('patch, 
   assert.match(doc,/data-wp-output-card/);
   assert.match(doc,/ui\/notifications\/host-context-changed/);
   assert.deepEqual((ctx.theme??ctx).variables,{});
+  for(const port of [39281,38281,37281,36281])assert.ok(css.includes(`127.0.0.1:${port}/${route}`));
   assert.ok(css.includes(route) && !css.includes('__STREAM_ID__'));
   assert.ok(css.includes('"-pa37-"]{--orca-wallpaper-preview-alpha:37%}'));
   assert.ok(css.includes('"-pb9.jpg"]{--orca-wallpaper-preview-blur:9px}'));

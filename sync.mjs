@@ -203,6 +203,7 @@ function sync() {
   const until=Date.now()+14500;
   const wait=new Int32Array(new SharedArrayBuffer(4));
   while(status()?.key!==key){
+    if(status()?.error==='ports-unavailable')throw Error('本地壁纸服务端口均被占用或保留，请检查端口状态');
     if(Date.now()>until)throw Error('原引擎尚未返回画面，保留上次壁纸');
     Atomics.wait(wait,0,0,150);
   }

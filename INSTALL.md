@@ -2,7 +2,7 @@
 
 供目标电脑上的 Agent 逐步执行。使用普通用户 PowerShell。仓库放在独立、可写且长期保留的位置，避开 Orca 安装目录。不要复制其他电脑的数据库、授权、壁纸流地址、快捷方式或构建备份。
 
-**从旧版升级到 v1.0.9 时**，请先备份本机设置和已有修改，同步更新面板及本地配套文件。仅更新市场面板不会更新界面补丁。退出 Orca 后按下文重新检查并应用补丁，保留本机壁纸库与配置。
+**从旧版升级到 v1.0.10 时**，请先备份本机设置和已有修改，同步更新面板及本地配套文件。仅更新市场面板不会更新本地服务和界面补丁。保留原有 `stream-id`，按下文验证并加载插件后完全退出 Orca，再检查并应用补丁，保留本机壁纸库与配置。
 
 ## 市场版与源码版二选一
 
@@ -12,7 +12,7 @@
 
 ~~~powershell
 Set-Location $HOME
-git clone --branch v1.0.9 https://github.com/447662/orca-wallpaper.git orca-wallpaper
+git clone --branch v1.0.10 https://github.com/447662/orca-wallpaper.git orca-wallpaper
 Set-Location orca-wallpaper
 ~~~
 
@@ -34,12 +34,12 @@ if ($windows.Count -ne 1) { throw '请确认唯一的 Orca 主窗口' }
 $app = Split-Path -Parent $windows[0].Path
 $app
 Get-Item (Join-Path $app 'resources/app.asar')
-Get-NetTCPConnection -LocalPort 49281 -State Listen -ErrorAction SilentlyContinue
+Get-NetTCPConnection -LocalPort 39281,38281,37281,36281 -State Listen -ErrorAction SilentlyContinue
 ```
 
 接下来均在仓库根目录执行。核实实际安装位置和桌面入口。若缺少 CLI，使用该安装目录 resources 下 bin 里的 orca.exe，以下用 orca 表示。先检查 orca --help 是否支持 plugin dev load。
 
-记录旧主题、插件路径和快捷方式。若 49281 被占用或已有同名插件，先核实来源并备份，避免重复安装。不要强制结束其他进程。如果组织策略、签名校验或权限禁止修改资源，停止并说明，不关闭安全检查。
+记录旧主题、插件路径和快捷方式。本地服务按顺序尝试以上四个回环端口，实际端口见 live-status.json 的 port。若所有端口不可用，用 `netsh interface ipv4 show excludedportrange protocol=tcp` 检查系统保留范围。若已有同名插件，先核实来源并备份，避免重复安装。不要强制结束其他进程。如果组织策略、签名校验或权限禁止修改资源，停止并说明，不关闭安全检查。
 
 ## 2. 创建本机环境
 

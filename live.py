@@ -25,7 +25,7 @@ class Stream(BaseHTTPRequestHandler):
  def log_message(self,*args): pass
  def do_GET(self):
   global clients
-  if self.path.split('?')[0]!=route or self.headers.get('Host')!='127.0.0.1:49281' or clients>=6:
+  if self.path.split('?')[0]!=route or self.headers.get('Host')!=f'127.0.0.1:{self.server.server_port}' or clients>=6:
    self.send_error(404);return
   self.send_response(200)
   self.send_header('Content-Type','multipart/x-mixed-replace; boundary=orcaFrame')
@@ -144,10 +144,19 @@ class Media:
 
 def run():
  global frame,seq
- server=ThreadingHTTPServer(('127.0.0.1',49281),Stream,bind_and_activate=False)
- server.allow_reuse_address=False
- server.socket.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
- server.server_bind();server.server_activate()
+ for port in (39281,38281,37281,36281):
+  server=ThreadingHTTPServer(('127.0.0.1',port),Stream,bind_and_activate=False)
+  try:
+   server.allow_reuse_address=False
+   server.socket.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
+   server.server_bind();server.server_activate()
+   break
+  except OSError as e:
+   server.server_close()
+   if getattr(e,'winerror',None) not in (10013,10048):raise
+ else:
+  save('live-status.json',json.dumps(dict(key=None,error='ports-unavailable',time=time.time())).encode())
+  raise OSError('No available wallpaper stream port')
  threading.Thread(target=server.serve_forever,daemon=True).start()
  threading.Thread(target=watch,daemon=True).start()
  current=None;control=None;h=0;exe=None;missing=0
@@ -199,7 +208,7 @@ def run():
      if control and not json.loads(req['key'])[-1]:control.stop();control=None
      save('live-frame.jpg',frame)
      current=req['key']
-    save('live-status.json',json.dumps(dict(key=current,frames=seq,clients=clients,pid=os.getpid(),time=time.time())).encode())
+    save('live-status.json',json.dumps(dict(key=current,port=port,frames=seq,clients=clients,pid=os.getpid(),time=time.time())).encode())
    except Exception:
     Path('live-error.log').write_text(traceback.format_exc(),encoding='utf8')
     save('live-status.json',json.dumps(dict(key=None,pid=os.getpid(),time=time.time())).encode())

@@ -1,5 +1,5 @@
 from pathlib import Path
-import sys, io, http.client
+import sys, io, http.client, json
 
 
 from PIL import Image, ImageOps
@@ -7,7 +7,12 @@ from PIL import Image, ImageOps
 base = Path(__file__).resolve().parent.parent
 
 def wallpaper():
-    conn = http.client.HTTPConnection("127.0.0.1", 49281, timeout=1)
+    try:
+        port = json.loads((base/'live-status.json').read_text())['port']
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if type(port) is not int or port not in (39281,38281,37281,36281): return None
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=1)
     try:
         conn.request("GET", "/" + (base/"stream-id").read_text().strip())
         r = conn.getresponse()
