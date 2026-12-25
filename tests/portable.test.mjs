@@ -62,14 +62,21 @@ for(const variant of ['original','renamed','unsupported','small']) test('patch, 
   fs.writeFileSync(path.join(app,'Orca.exe'),'');
   const route=randomBytes(24).toString('hex');
   fs.writeFileSync(path.join(dir,'stream-id'),route);
-  const name='client-fixture.css', js='use-reduce-visual-effects-test.js';
+  const name=variant==='renamed'?'I18nProvider-fixture.css':'client-fixture.css', js='use-reduce-visual-effects-test.js';
   const chat='structured-agent-session-delivery-notices-test.js';
   const contents={
     [chat]:' '.repeat(20000)+'function render(e,N){return [[function(e){return ""}(e.proof)].join(``),{variables:TR(N.current.theme.tokens),displayMode:N.current.displayMode}]}',
     [name]:'[data-theme-background]{--orca-theme-background-opacity:1;}'+ ' '.repeat(variant==='small'?19000:700000),
     [js]:' '.repeat(1000)+'let i={},a=`\${i.color??``}|${i.symbolColor??``}`;a!==ji&&(ji=a,window.api.ui.syncWindowChrome(ri(),i))'
   };
-  if(variant==='renamed') contents[js]=contents[js].replaceAll(/\bi\b/g,'z').replaceAll(/\ba\b/g,'q').replaceAll('ji','Zx').replace('ri()','Rx()');
+  const terminal='terminal-unicode-provider-test.js';
+  contents[terminal]=' '.repeat(20000)+'function apply(t,_){_&&!Ol(t.terminal.options.theme,_)&&(t.terminal.options.theme=_)}';
+  if(variant==='renamed') {
+    contents[js]=contents[js].replace(',a=', ';let a=').replaceAll(/\bi\b/g,'z').replaceAll(/\ba\b/g,'q').replaceAll('ji','Zx').replace('ri()','Rx()');
+    contents[chat]=contents[chat].replaceAll(/\bN\b/g,'M').replace('TR(', 'oz(').replace('{variables:', '{theme:{variables:').replace(',displayMode:', '},displayMode:');
+    contents[terminal]=contents[terminal].replaceAll('_','v').replaceAll(/\bt\b/g,'p').replace('Ol','Fx');
+    contents['unused.css']=contents[name];
+  }
   if(variant==='unsupported') contents[js]=contents[js].replace('syncWindowChrome','differentChrome');
   const files={};
   for(const [file,text] of Object.entries(contents)){
@@ -78,7 +85,14 @@ for(const variant of ['original','renamed','unsupported','small']) test('patch, 
     files[file]={size:Buffer.byteLength(text),unpacked:true,integrity:{algorithm:'SHA256',hash,blocks:[hash]}};
   }
   const pkg=Buffer.from(JSON.stringify({name:'orca',version:variant==='renamed'?'1.4.999':'1.4.309'}));
-  const header=Buffer.from(JSON.stringify({files:{'package.json':{offset:'0',size:pkg.length},out:{files:{renderer:{files:{assets:{files}}}}}}}));
+  const rendererFiles={assets:{files}};
+  if(variant==='renamed') {
+    const html=`<link href="./assets/${name}" rel="stylesheet"><link rel="preload" href="./assets/unused.css">`;
+    const hash=createHash('sha256').update(html).digest('hex');
+    fs.writeFileSync(path.join(assets,'../index.html'),html);
+    rendererFiles['index.html']={unpacked:true,size:Buffer.byteLength(html),integrity:{algorithm:'SHA256',hash,blocks:[hash]}};
+  }
+  const header=Buffer.from(JSON.stringify({files:{'package.json':{offset:'0',size:pkg.length},out:{files:{renderer:{files:rendererFiles}}}}}));
   const prefix=Buffer.alloc(16);
   prefix.writeUInt32LE(header.length+8,4);
   prefix.writeUInt32LE(header.length,12);
@@ -96,11 +110,14 @@ for(const variant of ['original','renamed','unsupported','small']) test('patch, 
   else assert.match(run('--startup'),/changed: true/);
   const css=fs.readFileSync(path.join(assets,name),'utf8');
   const renderer=fs.readFileSync(path.join(assets,chat),'utf8');
-  const render=new Function('TR',renderer+'\nreturn render')(tokens=>tokens);
+  const terminalJs=fs.readFileSync(path.join(assets,terminal),'utf8');
+  assert.match(terminalJs,/const wpInkTheme=__wpTerminalInk/);
+  new Function(terminalJs);
+  const render=new Function(variant==='renamed'?'oz':'TR',renderer+'\nreturn render')(tokens=>tokens);
   const [doc,ctx]=render({proof:'test'},{current:{theme:{tokens:{}},displayMode:'fullscreen'}});
   assert.match(doc,/data-wp-output-card/);
   assert.match(doc,/ui\/notifications\/host-context-changed/);
-  assert.deepEqual(ctx.variables,{});
+  assert.deepEqual((ctx.theme??ctx).variables,{});
   assert.ok(css.includes(route) && !css.includes('__STREAM_ID__'));
   assert.ok(css.includes('"-pa37-"]{--orca-wallpaper-preview-alpha:37%}'));
   assert.ok(css.includes('"-pb9.jpg"]{--orca-wallpaper-preview-blur:9px}'));

@@ -2,6 +2,8 @@
 
 供目标电脑上的 Agent 逐步执行。使用普通用户 PowerShell。仓库放在独立、可写且长期保留的位置，避开 Orca 安装目录。不要复制其他电脑的数据库、授权、壁纸流地址、快捷方式或构建备份。
 
+**从旧版升级到 v1.0.9 时**，请先备份本机设置和已有修改，同步更新面板及本地配套文件。仅更新市场面板不会更新界面补丁。退出 Orca 后按下文重新检查并应用补丁，保留本机壁纸库与配置。
+
 ## 市场版与源码版二选一
 
 **已从市场安装 Wallpaper Engine for Orca 的用户**只需用市场版面板。它会访问当前 Windows 账户下固定的配套目录，读取设置并启动本地程序。请只使用自己控制的目录，审查源码后再授权。面板不会自动下载依赖或修改 Orca。按下列步骤完成配套安装。
@@ -10,7 +12,7 @@
 
 ~~~powershell
 Set-Location $HOME
-git clone --branch v1.0.8 https://github.com/447662/orca-wallpaper.git orca-wallpaper
+git clone --branch v1.0.9 https://github.com/447662/orca-wallpaper.git orca-wallpaper
 Set-Location orca-wallpaper
 ~~~
 

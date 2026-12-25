@@ -17,8 +17,22 @@ const header = JSON.parse(packageBytes.subarray(16, 16 + headerLength));
 const files=header.files, pkg=files['package.json'], start=8+packageBytes.readUInt32LE(4)+Number(pkg.offset);
 const {version,name}=JSON.parse(packageBytes.subarray(start,start+pkg.size));
 if(!/^\d+\.\d+\.\d+$/.test(version)||!name.toLowerCase().includes('orca')) throw Error('Unexpected Orca package');
-const candidates=Object.keys(files.out.files.renderer.files.assets.files).filter(k=>/^client-[\w-]+\.css$/.test(k));
-if(candidates.length!==1) throw Error('Expected one Orca client stylesheet');
+// Bundlers can rename the entry chunk. Require a unique theme stylesheet loaded by the renderer.
+const renderer=files.out.files.renderer.files;
+const indexMeta=renderer['index.html'];
+let linked;
+if(indexMeta){
+  const html=indexMeta.unpacked ? fs.readFileSync(path.join(assets,'../index.html')) :
+    packageBytes.subarray(8+packageBytes.readUInt32LE(4)+Number(indexMeta.offset),8+packageBytes.readUInt32LE(4)+Number(indexMeta.offset)+indexMeta.size);
+  if(html.length!==indexMeta.size || indexMeta.integrity?.algorithm!=='SHA256' || createHash('sha256').update(html).digest('hex')!==indexMeta.integrity.hash) throw Error('Renderer index integrity mismatch');
+  linked=new Set([...html.toString().matchAll(/<link\b(?=[^>]*\brel=["']stylesheet["'])[^>]*\bhref=["'](?:\.?\/)?assets\/([\w.-]+\.css)(?:[?#][^"']*)?["']/gi)].map(m=>m[1]));
+}
+const candidates=Object.entries(renderer.assets.files).filter(([key,meta])=>{
+  if(!meta.unpacked || !/^[\w.-]+\.css$/.test(key) || (linked && !linked.has(key))) return false;
+  const bytes=fs.readFileSync(path.join(assets,key));
+  return bytes.includes('data-theme-background') && bytes.includes('--orca-theme-background-opacity');
+}).map(([key])=>key);
+if(candidates.length!==1) throw Error(`Expected one Orca theme stylesheet, found ${candidates.length}`);
 const cssName=candidates[0],css=path.join(assets,cssName);
 const entry = files.out.files.renderer.files.assets.files[cssName];
 const store=path.join(directory,'builds',version,cssName);
@@ -121,14 +135,15 @@ function captionPatch() {
   const text=source.toString('utf8');
   // Accept renamed minifier locals but only a unique color cache immediately
   // guarding a native sync with that same object. Leave other builds alone.
-  const pattern=/,([$\w]+)=`\$\{([$\w]+)\.color\?\?``\}\|\$\{\2\.symbolColor\?\?``\}`;\1!==([$\w]+)&&\(\3=\1,window\.api\.ui\.syncWindowChrome\([$\w]+\(\),\2\)\)/g;
+  const pattern=/(?:,|\blet )([$\w]+)=`\$\{([$\w]+)\.color\?\?``\}\|\$\{\2\.symbolColor\?\?``\}`;\1!==([$\w]+)&&\(\3=\1,window\.api\.ui\.syncWindowChrome\([$\w]+\(\),\2\)\)/g;
   const hits=[...text.matchAll(pattern)];
   if(hits.length!==1 || text.includes('_clearCaption='))return null;
   const [needle,,color]=hits[0];
   const prefix=text.slice(0,hits[0].index);
   const root=prefix.slice(-600).match(/(?:let |var |const )([$\w]+)=document\.documentElement,/);
   const target=root?.[1]==='t'?'t':'document.documentElement';
-  const patched=Buffer.from(text.replace(needle,()=>',_clearCaption=getComputedStyle('+target+').getPropertyValue("--orca-clear-caption").trim()==="1"&&('+color+'.color="#00000000")'+needle));
+  const declaration=needle.startsWith('let ')?'let ':',';
+  const patched=Buffer.from(text.replace(needle,()=>declaration+'_clearCaption=getComputedStyle('+target+').getPropertyValue("--orca-clear-caption").trim()==="1"&&('+color+'.color="#00000000")'+','+needle.slice(declaration.length)));
   if(!before.equals(source)&&!before.equals(patched))throw Error('Caption module changed outside this integration');
   if(!fs.existsSync(originalPath))fs.copyFileSync(file,originalPath,fs.constants.COPYFILE_EXCL);
   const after=process.argv.includes('--restore')?source:patched;
@@ -180,11 +195,12 @@ function terminalPatch() {
   const before=fs.readFileSync(file), originalPath=path.join(store,name+'.original');
   if(meta.size!==before.length||meta.integrity?.hash!==sha(before)||meta.integrity.blocks.length!==1||meta.integrity.blocks[0]!==sha(before))throw Error('Invalid terminal integrity');
   const source=fs.existsSync(originalPath)?fs.readFileSync(originalPath):before;
-  const needle='_&&!Ol(t.terminal.options.theme,_)&&(t.terminal.options.theme=_)';
   const text=source.toString('utf8');
-  if(text.split(needle).length!==2||text.includes('__wpTerminalInk'))return null;
-  const patched=Buffer.from('const __wpTerminalInk=('+wallpaperTerminalThemes.toString()+')();\n'+text.replace(needle,
-    'const wpInkTheme=__wpTerminalInk(t.terminal,_);wpInkTheme&&!Ol(t.terminal.options.theme,wpInkTheme)&&(t.terminal.options.theme=wpInkTheme)'));
+  const matches=[...text.matchAll(/(?<=\{)([$\w]+)&&!([$\w]+)\(([$\w]+)\.terminal\.options\.theme,\1\)&&\(\3\.terminal\.options\.theme=\1\)/g)];
+  if(matches.length!==1||text.includes('__wpTerminalInk')||text.includes('wpInkTheme'))return null;
+  const [needle,theme,compare,pane]=matches[0];
+  const patched=Buffer.from('const __wpTerminalInk=('+wallpaperTerminalThemes.toString()+')();\n'+text.replace(needle,()=>
+    `const wpInkTheme=__wpTerminalInk(${pane}.terminal,${theme});wpInkTheme&&!${compare}(${pane}.terminal.options.theme,wpInkTheme)&&(${pane}.terminal.options.theme=wpInkTheme)`));
   if(!before.equals(source)&&!before.equals(patched))throw Error('Terminal module changed outside this integration');
   if(!fs.existsSync(originalPath))fs.copyFileSync(file,originalPath,fs.constants.COPYFILE_EXCL);
   const after=process.argv.includes('--restore')?source:patched;
@@ -261,11 +277,13 @@ function outputCardPatch() {
   const before=fs.readFileSync(file),originalPath=path.join(store,name+'.memory-original');
   if(meta.size!==before.length||meta.integrity?.hash!==sha(before)||meta.integrity.blocks.length!==1||meta.integrity.blocks[0]!==sha(before))throw Error('Invalid chat module integrity');
   const source=fs.existsSync(originalPath)?fs.readFileSync(originalPath):before;
-  const text=source.toString(),doc='}(e.proof)].join(``)',vars='variables:TR(N.current.theme.tokens)';
-  if(text.split(doc).length!==2||text.split(vars).length!==2||!text.includes('displayMode:N.current.displayMode'))return null;
+  const text=source.toString(),doc='}(e.proof)].join(``)';
+  const contexts=[...text.matchAll(/variables:([$\w]+)\(([$\w]+)\.current\.theme\.tokens\)(?=\},displayMode:\2\.current\.displayMode|,displayMode:\2\.current\.displayMode)/g)];
+  if(text.split(doc).length!==2||contexts.length!==1)return null;
+  const [vars,convert,ref]=contexts[0];
   const script='<script>('+outputCardTheme.toString().replaceAll('\r\n','\n')+')()</script>';
   const patched=Buffer.from(text.replace(doc,()=>'}(e.proof),'+JSON.stringify(script)+'].join(``)')
-    .replace(vars,'variables:outputCardColors(TR(N.current.theme.tokens),N.current.displayMode)')
+    .replace(vars,()=>`variables:outputCardColors(${convert}(${ref}.current.theme.tokens),${ref}.current.displayMode)`)
     +'\n'+outputCardColors.toString().replaceAll('\r\n','\n')+'\n');
   // Recognize only the exact earlier AgentMemory-only build during upgrade.
   const legacy=fs.existsSync(originalPath)&&sha(before)==='88fd42f5e5858e3f917767c88fb1671df3ee1b42c29b732aecdaf417bb36fdd4';
