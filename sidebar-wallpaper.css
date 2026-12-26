@@ -232,6 +232,7 @@
     color: var(--wp-local) !important;
     text-shadow: var(--wp-shadow) !important;
   }
+  & [data-native-chat-root] .native-chat-markdown :is(strong, b) { color: inherit !important; }
   & [data-app-left-column] { --wp-local: var(--chart-3, var(--wp-main)); }
   & :is([data-right-sidebar-open], [data-right-sidebar-panel], [data-plugin-panel-surface]) { --wp-local: var(--chart-4, var(--wp-main)); }
   & :is([data-app-left-column], [data-right-sidebar-open], [data-plugin-panel-surface], [data-native-chat-root],
@@ -395,4 +396,19 @@
 :root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
   .native-chat-composer-card {
   border-radius: 16px;
+}
+
+/* Native chat fenced code and embedded diagrams share the message bubble settings. */
+@media (forced-colors: none) {
+  :root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"] [data-native-chat-root] {
+    & :is([data-native-chat-code-block], .bg-chat-code-surface, [class~="group/visual"]) {
+      background: color-mix(in srgb, var(--chat-user-surface) var(--wp-bubble-alpha, 18%), transparent) !important;
+      border-color: color-mix(in srgb, var(--orca-wallpaper-glass-tint) var(--orca-wallpaper-glass-border), transparent) !important;
+      backdrop-filter: blur(var(--wp-bubble-blur, 3px)) !important;
+    }
+    & :is([data-native-chat-code-content], [data-native-chat-code-content] > code,
+          [class~="group/visual"] .bg-chat-canvas, iframe[name^="orca-chat-visual:"]) {
+      background-color: transparent !important;
+    }
+  }
 }

@@ -71,7 +71,9 @@ for(const variant of ['original','renamed','unsupported','small']) test('patch, 
   fs.writeFileSync(path.join(dir,'stream-id'),route);
   const name=variant==='renamed'?'I18nProvider-fixture.css':'client-fixture.css', js='use-reduce-visual-effects-test.js';
   const chat='structured-agent-session-delivery-notices-test.js';
+  const visual='bot-item-status-name-test.js';
   const contents={
+    [visual]:' '.repeat(12000)+'function frame(v){return {className:`group/visual bg-chat-canvas`,srcDoc:v.srcDoc,sandbox:`allow-scripts`,referrerPolicy:`no-referrer`}}',
     [chat]:' '.repeat(20000)+'function render(e,N){return [[function(e){return ""}(e.proof)].join(``),{variables:TR(N.current.theme.tokens),displayMode:N.current.displayMode}]}',
     [name]:'[data-theme-background]{--orca-theme-background-opacity:1;}'+ ' '.repeat(variant==='small'?19000:700000),
     [js]:' '.repeat(1000)+'let i={},a=`\${i.color??``}|${i.symbolColor??``}`;a!==ji&&(ji=a,window.api.ui.syncWindowChrome(ri(),i))'
@@ -117,6 +119,13 @@ for(const variant of ['original','renamed','unsupported','small']) test('patch, 
   else assert.match(run('--startup'),/changed: true/);
   const css=fs.readFileSync(path.join(assets,name),'utf8');
   const renderer=fs.readFileSync(path.join(assets,chat),'utf8');
+  const visualJs=fs.readFileSync(path.join(assets,visual),'utf8');
+  const frame=active=>new Function('document',visualJs+'\nreturn frame')({documentElement:{matches:()=>active}});
+  const input={srcDoc:'<html><head></head><body>diagram</body></html>'};
+  assert.equal(frame(false)(input).srcDoc,input.srcDoc);
+  assert.equal(frame(true)(input).sandbox,'allow-scripts');
+  assert.match(frame(true)(input).srcDoc,/background-color:transparent!important/);
+  assert.ok(css.includes('[data-native-chat-code-block]') && css.includes('[class~="group/visual"] .bg-chat-canvas'));
   const terminalJs=fs.readFileSync(path.join(assets,terminal),'utf8');
   assert.match(terminalJs,/const wpInkTheme=__wpTerminalInk/);
   new Function(terminalJs);

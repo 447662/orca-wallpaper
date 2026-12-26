@@ -295,11 +295,44 @@ function outputCardPatch() {
   meta.integrity.hash=meta.integrity.blocks[0]=sha(after);
   return {file,before,after};
 }
+// Native diagrams are separate sandboxed documents. Only change the inline view.
+function wallpaperVisualDocument(doc) {
+  if (!document.documentElement.matches('[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]')) return doc;
+  const glass = '<style>@media (forced-colors: none){html:root,html:root body{background-color:transparent!important}}</style>';
+  return doc.replace('</head>', glass + '</head>');
+}
+function visualPatch() {
+  const files=header.files.out.files.renderer.files.assets.files;
+  const names=Object.keys(files).filter(n=>/^bot-item-status-name-[\w-]+\.js$/.test(n));
+  if(names.length!==1 || !files[names[0]].unpacked) return null;
+  const name=names[0], meta=files[name], file=path.join(assets,name);
+  const before=fs.readFileSync(file), saved=path.join(store,name+'.visual-original');
+  if(meta.size!==before.length || meta.integrity?.hash!==sha(before) || meta.integrity.blocks.length!==1 || meta.integrity.blocks[0]!==sha(before))
+    throw Error('Invalid visual module integrity');
+  const source=fs.existsSync(saved)?fs.readFileSync(saved):before;
+  const text=source.toString();
+  const hits=[...text.matchAll(/srcDoc:([\w$]+\.srcDoc),sandbox:(?=.allow-scripts.,referrerPolicy:.no-referrer.)/g)];
+  if(hits.length!==1 || !text.includes('group/visual') || !text.includes('bg-chat-canvas')) {
+    console.warn('Inline visual renderer unsupported');
+    return null;
+  }
+  const [needle,doc]=hits[0];
+  const patched=Buffer.from(text.replace(needle,()=>'srcDoc:wallpaperVisualDocument('+doc+'),sandbox:')+
+    '\n'+wallpaperVisualDocument.toString().replaceAll('\r\n','\n')+'\n');
+  if(!before.equals(source)&&!before.equals(patched))throw Error('Visual module changed outside this integration');
+  const after=process.argv.includes('--restore')?source:patched;
+  if(before.equals(after))return null;
+  if(!fs.existsSync(saved)&&!process.argv.includes('--check'))fs.writeFileSync(saved,source,{flag:'wx'});
+  meta.size=after.length;
+  meta.integrity.hash=meta.integrity.blocks[0]=sha(after);
+  return {file,before,after};
+}
+const visual=visualPatch();
 const cards=outputCardPatch();
 const terminal=terminalPatch();
 const caption=captionPatch();
 if(captionStatus==='unsupported') console.warn('Native caption unsupported: window buttons may retain a gray background.');
-const archiveNeedsWrite = !!cards || !!terminal || !!caption || entry.size !== desired.length || entry.integrity.hash !== sha(desired);
+const archiveNeedsWrite = !!visual || !!cards || !!terminal || !!caption || entry.size !== desired.length || entry.integrity.hash !== sha(desired);
 if (archiveNeedsWrite) {
   const archiveBackup = path.join(store,'original.asar');
   if (!fs.existsSync(archiveBackup)) {
@@ -326,10 +359,11 @@ function replace(target, contents) {
 if (process.argv.includes('--check')) { console.log({version,cssName,archiveNeedsWrite,
   previewRulesInstalled:hasPreviewRules(current),
   previewTransparency:100-settings.filePreviewAlpha,previewBlur:settings.filePreviewBlur,
-  captionStatus,captionChange:!!caption,terminalChange:!!terminal,cardChange:!!cards,match:!cards && !terminal && current.equals(desired) && !caption && captionStatus!=='unsupported'});process.exit(0); }
+  captionStatus,captionChange:!!caption,terminalChange:!!terminal,visualChange:!!visual,cardChange:!!cards,match:!visual && !cards && !terminal && current.equals(desired) && !caption && captionStatus!=='unsupported'});process.exit(0); }
 let archiveWritten=false;
 if (!current.equals(desired)) replace(css, desired);
 try {
+  if(visual)replace(visual.file,visual.after);
   if(cards)replace(cards.file,cards.after);
   if(terminal)replace(terminal.file,terminal.after);
   if(caption)replace(caption.file,caption.after);
@@ -337,7 +371,7 @@ try {
   if (process.argv.includes('--startup')) {
     const disk=fs.readFileSync(archive);
     const entries=JSON.parse(disk.subarray(16,16+disk.readUInt32LE(12))).files.out.files.renderer.files.assets.files;
-    for(const [file,expected] of [[css,desired],...(cards?[[cards.file,cards.after]]:[]),...(terminal?[[terminal.file,terminal.after]]:[]),...(caption?[[caption.file,caption.after]]:[])]) {
+    for(const [file,expected] of [[css,desired],...(visual?[[visual.file,visual.after]]:[]),...(cards?[[cards.file,cards.after]]:[]),...(terminal?[[terminal.file,terminal.after]]:[]),...(caption?[[caption.file,caption.after]]:[])]) {
       const bytes=fs.readFileSync(file), meta=entries[path.basename(file)];
       if(!bytes.equals(expected)||meta.size!==bytes.length||meta.integrity.hash!==sha(bytes))
         throw Error('Startup asset verification failed');
@@ -347,6 +381,7 @@ try {
   }
 } catch (error) {
   if(archiveWritten)replace(archive,originalArchive);
+  if(visual)replace(visual.file,visual.before);
   if(cards)replace(cards.file,cards.before);
   if(terminal)replace(terminal.file,terminal.before);
   if(caption)replace(caption.file,caption.before);
