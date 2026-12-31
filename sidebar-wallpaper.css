@@ -412,3 +412,23 @@
     }
   }
 }
+
+/* Keep wallpaper visible without exposing scrolling labels through pinned groups. */
+@media (forced-colors: none) {
+  :root[data-theme-background][style*="local.wallpaper-engine-sync/"] [data-worktree-sidebar] {
+    & [data-worktree-sticky-header][data-worktree-sticky-header-active] {
+      background: color-mix(in srgb, var(--worktree-sidebar) 38%, transparent) !important;
+      backdrop-filter: blur(20px) !important;
+    }
+    & [data-worktree-sticky-fade]::after,
+    & [class~="can-hover:before:to-worktree-sidebar"]::before {
+      content: none !important;
+    }
+    @media (hover: hover) {
+      & [class~="can-hover:bg-worktree-sidebar"][class~="can-hover:before:to-worktree-sidebar"] {
+        background: rgb(26 32 48 / 58%) !important;
+        backdrop-filter: blur(12px) !important;
+      }
+    }
+  }
+}
