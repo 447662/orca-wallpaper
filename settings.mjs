@@ -14,7 +14,7 @@ export const defaults = Object.freeze({
   fps: 0, videoHeight: 1080, clipSeconds: 12, brightness: 100, contrast: 100, saturation: 100, blur: 0,
   glassTint: '#67DCE7', glassBlur: 16, scrim: 0, playbackRate: 1, flip: false, pauseOnBlur: false, pauseOnHidden: true, startPaused: false,
   accent: '#4F8CFF', glassBorder: 0.35, sidebarAlpha: 0, sidebarPanelAlpha: 0, sidebarBlur: 0,
-  textColor: '#FFFFFF', followTextTheme: false,
+  textColor: '#FFFFFF', followTextTheme: false, leftFollowSurface: false,
   browserTextColor: '', emulatorTextColor: '', terminalTextColor: '',
   secondaryTextColor: '#E0E0E0', leftTextFollowPrimary: true, leftTextColor: '#FFFFFF',
   rightTextFollowPrimary: true, rightTextColor: '#FFFFFF', inputTextFollowPrimary: true, inputTextColor: '#FFFFFF',
@@ -92,6 +92,7 @@ export function normalizeSettings(value = {}) {
     brightness: integer('brightness', 40, 160), contrast: integer('contrast', 40, 200),
     saturation: integer('saturation', 0, 200), blur: integer('blur', 0, 60),
     glassTint: color, accent, textColor, followTextTheme: toggle('followTextTheme'),
+    leftFollowSurface: toggle('leftFollowSurface'),
     browserTextColor: validColor('browserTextColor'), emulatorTextColor: validColor('emulatorTextColor'),
     terminalTextColor: validColor('terminalTextColor'),
     secondaryTextColor: validColor('secondaryTextColor'), leftTextFollowPrimary: toggle('leftTextFollowPrimary'),
@@ -138,7 +139,10 @@ export function writeJson(file, data) {
 
 export function saveSettings(settings) {
   const normalized = normalizeSettings(settings);
-  writeJson(configPath, normalized);
+  // Leave old settings files unchanged when the optional link is off.
+  const stored = {...normalized};
+  if (!stored.leftFollowSurface) delete stored.leftFollowSurface;
+  writeJson(configPath, stored);
   return normalized;
 }
 
@@ -213,6 +217,8 @@ export function updateTheme(state, settings = readSettings()) {
     const definition = { schemaVersion: 1, base, tokens: {
       // Orca 1.4.308 rejects the entire theme for unknown CSS token names.
       '--background': background, '--foreground': foreground, ...colors,
+      // A supported sidebar token survives even when Orca replaces the image URL with a theme slot.
+      ...(settings.leftFollowSurface ? {'--worktree-sidebar': background} : {}),
     }, background: backgroundStyle };
     if (!fs.existsSync(file) || JSON.stringify(JSON.parse(fs.readFileSync(file, 'utf8'))) !== JSON.stringify(definition)) {
       writeJson(file, definition);

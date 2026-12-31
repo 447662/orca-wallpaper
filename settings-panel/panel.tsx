@@ -1,5 +1,23 @@
-import { atom, read, set, update, plugin, Box, Button, Checkbox, Image, Separator, Collapsible, Input, Row,
+import { atom, read, set, update, plugin, env, Box, Button, Checkbox, Image, Separator, Collapsible, Input, Row,
   Select, Slider, Stack, Tab, Tabs, Text, Textarea } from 'orca'
+import type { JsonValue } from 'orca'
+
+type Colors = { stamp: string, patch: Record<string, string | boolean | number> }
+type Suggestion = Colors & {
+  scheme: 'dark' | 'light', title: string, live: boolean, samples: number, before: number, after: number
+  leftBefore: number, leftAfter: number
+}
+type SavedColors = {settings: {followTextTheme?: boolean}, undo?: Colors}
+declare module 'orca' {
+  interface PluginRequests {
+    library: {input: JsonValue, output: {entries: {id:string, title:string}[], total:number, titles:Record<string,string>}}
+    libraryAction: {input: JsonValue, output: {settings?: object}}
+    recommend: {input: {scheme: 'dark' | 'light'}, output: Suggestion}
+    previewRecommendation: {input: Suggestion, output: null}
+    applyRecommendation: {input: Suggestion & {previous: Colors | null}, output: SavedColors}
+    undoRecommendation: {input: Colors, output: SavedColors}
+  }
+}
 
 const expanded = atom({})
 const draft = atom(null)
@@ -17,6 +35,10 @@ const rotationPage = atom(0)
 const preset = atom('')
 const message = atom('')
 const busy = atom(false)
+const recommendation = atom<Suggestion | null>(null)
+const previousColors = atom<Colors | null>('wallpaper.previous-colors', null, { persist: 'plugin' })
+const recommending = atom(false)
+const recommendationNote = atom('')
 let searchVersion = 0
 
 const labels = (options) => options.map(([value, label]) => ({ value, label }))
@@ -29,6 +51,8 @@ const rotationPageSize = 12
 function edit(key, value) { update(draft, (state) => ({ ...state, [key]: value,
   ...(['textShadow','shadowStrength','shadowBlur','autoTextContrast'].includes(key) ? {followTextTheme:false} : {}) })) }
 function view(data) {
+  set(recommendation, null)
+  set(recommendationNote, '')
   set(draft, data.settings)
   set(original, data.settings)
   set(current, data.current)
@@ -104,8 +128,88 @@ async function save(next = read(draft)) {
 }
 export function setup() { void refresh(); void search('') }
 
+async function recommend() {
+  if (read(busy)) return
+  set(busy, true)
+  set(recommending, true)
+  set(recommendationNote, '')
+  set(recommendation, null)
+  try {
+    const result = await plugin.request('recommend', { scheme: env.theme.colorScheme }, { timeoutMs: 12000 })
+    set(recommendation, result)
+  } catch (error) { set(recommendationNote, error.message) }
+  finally { set(busy, false); set(recommending, false) }
+}
+
+async function changeColors(undo) {
+  if (read(busy) || JSON.stringify(read(draft)) !== JSON.stringify(read(original))) return
+  const data = read(recommendation), previous = read(previousColors)
+  if (undo ? !previous : (!data || data.scheme !== env.theme.colorScheme)) return
+  set(busy, true)
+  const native = read(draft).followTextTheme
+  try {
+    const saved = undo ? await plugin.request('undoRecommendation', previous)
+      : await plugin.request('applyRecommendation', { ...data, previous })
+    view(saved)
+    if (undo || saved.undo) set(previousColors, undo ? null : saved.undo)
+    set(message, '')
+    const status = undo ? '已撤销推荐，恢复之前的配色。' : '已应用推荐配置。换壁纸后可重新推荐。'
+    set(recommendationNote, status + (native !== saved.settings.followTextTheme ?
+      '切换原生文字后需退出 Orca 并重新应用样式补丁。' : ''))
+  } catch (error) {
+    set(recommendation, null)
+    set(recommendationNote, error.message)
+  } finally { set(busy, false) }
+}
+
+async function compareColors() {
+  const data = read(recommendation)
+  if (read(busy) || !data || data.scheme !== env.theme.colorScheme) return
+  set(busy, true)
+  set(recommendationNote, '')
+  try { await plugin.request('previewRecommendation', data, {timeoutMs:120000}) }
+  catch (error) { set(recommendationNote, error.message) }
+  finally { set(busy, false) }
+}
+
+function Recommendation({ state, changed }) {
+  const result = read(recommendation), patch = result?.patch, previous = read(previousColors)
+  const stale = result && result.scheme !== env.theme.colorScheme
+  const same = patch && Object.keys(patch).every(k => state[k] === patch[k])
+  const locked = changed || read(busy) || Boolean(read(choosing))
+  const ink = key => patch[key + 'FollowPrimary'] ? '随正文' : patch[key + 'Color']
+  return <Box gap="sm" padding="sm" border radius="md" background="card">
+    <Row gap="sm" justify="between" wrap>
+      <Button icon="lightbulb" variant="outline" disabled={locked} onPress={() => void recommend()}>
+        {read(recommending) ? '正在分析壁纸…' : result ? '重新推荐' : '按当前壁纸推荐'}
+      </Button>
+      {previous && !result ? <Button size="sm" variant="ghost" disabled={locked}
+        onPress={() => void changeColors(true)}>撤销推荐</Button> : null}
+    </Row>
+    {changed ? <Text size="sm">有未应用的修改。请先应用设置，或刷新状态放弃修改。</Text>
+      : stale ? <Text size="sm">主题已切换，请重新推荐。</Text>
+      : result ? <Stack gap="sm">
+          <Text weight="medium">{result.title} · {result.scheme === 'dark' ? '深色' : '浅色'}主题 · {result.live ? '实时 ' + result.samples + ' 帧' : '静态帧'}</Text>
+          <Text>正文 {patch.textColor}　辅助 {patch.secondaryTextColor}</Text>
+          <Text>聊天区、左栏及项目名称行底色 {patch.surface}%</Text>
+          <Text size="sm">输入框 {ink('inputText')}</Text>
+          <Text size="sm">左栏 {ink('leftText')}　右栏 {ink('rightText')}</Text>
+          <Text size="sm">文字对比度达到 4.5 的采样点占比（估算）</Text>
+          <Text size="sm">聊天区 {result.before}% → {result.after}%　左栏 {result.leftBefore}% → {result.leftAfter}%</Text>
+          {state.autoTextContrast || state.followTextTheme ? <Text size="sm">应用后将改用固定配色，关闭原生或自动明暗。</Text> : null}
+          {read(recommendationNote) ? <Text size="sm">{read(recommendationNote)}</Text> : null}
+          <Row gap="sm" wrap>
+            <Button variant="outline" disabled={locked} onPress={() => void compareColors()}>效果对比</Button>
+            <Button disabled={locked || same} onPress={() => void changeColors(false)}>{same ? '已是推荐配置' : '应用推荐'}</Button>
+            <Button variant="ghost" disabled={read(busy)} onPress={() => { set(recommendation, null); set(recommendationNote, '') }}>取消</Button>
+          </Row>
+        </Stack>
+      : <Text size="sm">{read(recommendationNote) || (read(recommending) ? '正在本机取样，不会修改设置。' : '预览文字颜色和模块底色，确认后再应用。')}</Text>}
+  </Box>
+}
+
 const choosing = atom('')
-function ColorField({label,value,placeholder,onChange}) {
+function ColorField({label,value,placeholder = '',onChange}) {
   async function pick() {
     if(read(choosing)) return
     set(choosing,label)
@@ -123,7 +227,7 @@ function ColorField({label,value,placeholder,onChange}) {
 function SliderField({ state, field, label, min = 0, max = 100 }) {
   return <Slider label={label} value={state[field]} min={min} max={max} showValue onChange={(value) => edit(field, value)} />
 }
-function Toggle({ state, field, label, description }) {
+function Toggle({ state, field, label, description = undefined }) {
   return <Checkbox label={label} description={description} checked={state[field]} onChange={(value) => edit(field, value)} />
 }
 function Section({ title, children }) {
@@ -225,6 +329,7 @@ export default function Panel() {
         </Tab>
         <Tab value="appearance" label="外观">
           <Stack gap="md">
+            <Recommendation state={s} changed={changed} />
             <Section title="文字与可读性">
               <Text muted size="sm">点「选色」使用调色板或图片取色。分区留空时使用主要文字颜色。</Text>
               <ColorField label="主要文字颜色" value={s.textColor} onChange={(value) => update(draft, (x) => ({ ...x, followTextTheme: false, textColor: value, autoTextContrast: false }))} />
@@ -318,8 +423,12 @@ export default function Panel() {
               <Slider label="右上角窗格按钮模糊（像素）" value={s.paneBlur ?? 0} min={0} max={60} showValue onChange={(value) => edit('paneBlur', value)} />
             </Section>
             <Section title="界面分区玻璃">
-              <SliderField state={s} field="sidebarAlpha" label="左侧栏透明度（%）" />
-              <SliderField state={s} field="sidebarPanelAlpha" label="左侧栏内层面板透明度（%）" />
+              <Toggle state={s} field="leftFollowSurface" label="左栏底色跟随模块底色"
+                description="左栏和项目名称行与聊天区共用底色。在「画面和磨砂玻璃」调整模块底色，关闭后恢复原玻璃参数。" />
+              {s.leftFollowSurface ? <Text size="sm">当前左栏底色 {s.surface}%</Text> : <Stack gap="sm">
+                <SliderField state={s} field="sidebarAlpha" label="左侧栏透明度（%）" />
+                <SliderField state={s} field="sidebarPanelAlpha" label="左侧栏内层面板透明度（%）" />
+              </Stack>}
               <SliderField state={s} field="sidebarBlur" label="左侧栏模糊（像素）" min={0} max={60} />
               <SliderField state={s} field="rightSidebarAlpha" label="右侧栏透明度（%）" />
               <SliderField state={s} field="rightSidebarBlur" label="右侧栏模糊（像素）" min={0} max={60} />
@@ -381,7 +490,7 @@ export default function Panel() {
       <Separator />
       <Row gap="sm" wrap>
         <Button disabled={!changed || read(busy)} onPress={() => void save()}>应用设置</Button>
-        <Button variant="ghost" onPress={() => void refresh()}>刷新状态</Button>
+        <Button variant="ghost" disabled={read(busy)} onPress={() => void refresh()}>刷新状态</Button>
       </Row>
       {read(message) ? <Text muted size="sm">{read(message)}</Text> : null}
     </Box>
