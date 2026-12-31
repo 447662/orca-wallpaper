@@ -18,8 +18,15 @@
 !/settings-panel/worker.mjs
 !/settings-panel/panel.tsx
 !/settings-panel/color_picker.py
+!/settings-panel/recommend.mjs
+!/settings-panel/recommend.py
+!/settings-panel/recommend.test.ts
+!/settings-panel/panel.check.ts
 !/tests/
 !/tests/portable.test.mjs
+!/tests/test_sidebar.py
+!/tests/test_recommend.py
+!/tests/recommend.test.mjs
 !/LICENSE
 !/orca-plugin.json
 !/market.mjs

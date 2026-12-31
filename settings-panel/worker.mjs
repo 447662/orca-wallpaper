@@ -5,6 +5,7 @@ import { execFile, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { defaults, normalizeSettings, readSettings, readState, root, saveSettings, updateTheme, writeJson } from '../settings.mjs';
 import { listWallpapers, syncNow } from '../sync.mjs';
+import { registerRecommendations } from './recommend.mjs';
 
 const dshConfigPath = path.join(os.homedir(), '.dsh-wallpaper-engine', 'config.json');
 const previewDirectory = path.join(root, 'settings-panel', 'previews');
@@ -20,6 +21,7 @@ function view() {
 }
 
 export default function activate(orca) {
+  registerRecommendations(orca, view);
   let picking=false;
   orca.panels.handle('pickColor', async (input) => {
     if(picking) throw Error('已有取色窗口打开');

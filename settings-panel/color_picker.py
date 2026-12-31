@@ -5,6 +5,8 @@ import sys, io, http.client, json
 from PIL import Image, ImageOps
 
 base = Path(__file__).resolve().parent.parent
+if not (base / 'stream-id').is_file():
+    base = Path.home() / 'orca-wallpaper'
 
 def wallpaper():
     try:

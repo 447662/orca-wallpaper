@@ -118,6 +118,8 @@ for(const variant of ['original','renamed','unsupported','small']) test('patch, 
   if(variant==='unsupported')assert.throws(()=>run('--startup'),e=>e.status===3);
   else assert.match(run('--startup'),/changed: true/);
   const css=fs.readFileSync(path.join(assets,name),'utf8');
+  assert.match(css, /\[style\*="--worktree-sidebar:"\]\s+\[data-app-left-column\]\s*\{[^}]*--orca-wallpaper-sidebar-alpha: 0%;[^}]*--orca-wallpaper-sidebar-panel-alpha: 0%;[^}]*var\(--wallpaper-surface\)/);
+  assert.match(css, /\[data-thread-list-row\]\.bg-worktree-sidebar,[^{]+\[data-worktree-sticky-header\][^{]+\{\s*background: transparent !important/);
   const renderer=fs.readFileSync(path.join(assets,chat),'utf8');
   const visualJs=fs.readFileSync(path.join(assets,visual),'utf8');
   const frame=active=>new Function('document',visualJs+'\nreturn frame')({documentElement:{matches:()=>active}});

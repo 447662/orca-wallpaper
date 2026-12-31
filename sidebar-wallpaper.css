@@ -340,6 +340,36 @@
   background-color: color-mix(in srgb, var(--orca-wallpaper-glass-tint) var(--orca-wallpaper-sidebar-alpha), transparent) !important;
 }
 
+/* Linked left column: paint the module surface once, including the app rail.
+   Nested shells inherit clear glass. Turning the link off restores both saved tints. */
+:root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"][style*="--worktree-sidebar:"]
+  [data-app-left-column] {
+  --orca-wallpaper-sidebar-alpha: 0%;
+  --orca-wallpaper-sidebar-panel-alpha: 0%;
+  background-color: color-mix(in srgb, var(--worktree-sidebar, var(--background)) var(--wallpaper-surface), transparent) !important;
+  /* Start a transparent backdrop root for sticky labels. Otherwise Chromium
+     samples the column fill again when it blurs the scrolling content. */
+  & [data-sidebar-content-shell] {
+    will-change: opacity;
+    backdrop-filter: none !important;
+  }
+
+  /* Project groups in the unified chat list have their own opaque row, separate
+     from the worktree list. Keep their hover, selection and disclosure controls. */
+  & :is([data-thread-list-row].bg-worktree-sidebar,
+        [data-worktree-sticky-header], [data-worktree-sticky-header] .bg-worktree-sidebar,
+        [data-project-group-header-id].bg-worktree-sidebar,
+        [data-root-project-header-key].bg-worktree-sidebar,
+        [data-sidebar-header-actions] > .bg-worktree-sidebar) {
+    background: transparent !important;
+  }
+  /* Soften text scrolling underneath pinned project names without a second fill. */
+  & :is([data-thread-list-row].sticky.bg-worktree-sidebar, [data-worktree-sticky-header-active]) {
+    backdrop-filter: blur(10px) !important;
+  }
+  & [data-worktree-sticky-fade]::after { background: transparent !important; }
+}
+
 
 :root[data-theme-background][style*="orca-plugin-image://installed/local.wallpaper-engine-sync/"]
   :is([data-tab-group-strip-id], .titlebar-left, .titlebar) {
